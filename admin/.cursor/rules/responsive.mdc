@@ -1,0 +1,47 @@
+---
+description: Responsive layout rules for Tailwind — mobile, tablet, desktop
+globs: "**/*.tsx"
+alwaysApply: false
+---
+
+# Responsive layout (Tailwind)
+
+## Breakpoints
+
+- **Mobile**: 320px – 640px (default, no prefix)
+- **Tablet**: 641px – 1024px (`sm:` 640px, `md:` 768px, `lg:` 1024px)
+- **Desktop**: 1025px+ (`xl:` 1280px, `3xl:` 1440px)
+
+Use `sm:`, `md:`, `lg:`, `xl:` for layout, spacing, and typography.
+
+## Page container
+
+- Root page div: `min-w-0 w-full max-w-full overflow-x-hidden` to avoid horizontal scroll.
+- Optional max-width: `xl:max-w-[1600px]` for very wide screens.
+- Padding scale: `p-3 sm:p-4 md:p-5 lg:p-6` (or `xl:p-6`).
+
+## Headers / toolbars
+
+- Stack on mobile: `flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`.
+- Let toolbar wrap so buttons are not cropped: `flex-wrap` (do not use `flex-nowrap` on the whole bar at md/lg).
+- Right group: `flex min-w-0 flex-wrap items-center gap-2 sm:gap-3 lg:gap-4`.
+- Title: `min-w-0 truncate` and responsive text: `text-xl sm:text-2xl lg:text-2xl xl:text-3xl`.
+
+## Grids and columns
+
+- Cards grid: `grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 md:gap-4 lg:gap-5 xl:gap-6`.
+- Two-column layout (e.g. detail + cards): `flex flex-col xl:flex-row` so it stacks until desktop; use `xl:flex-1` and `min-w-0` on both columns.
+- Prevent overflow: add `min-w-0` to flex/grid children that can shrink.
+
+## Tables
+
+- Wrap table in `overflow-x-auto`; table: `min-w-[640px] sm:min-w-[720px]` so it scrolls horizontally on small screens.
+
+## Buttons and inputs in toolbar
+
+- Buttons: allow shrink and compact on small: `shrink-0`, `h-10 sm:h-10 lg:h-[46px]`, `px-3 sm:px-4 lg:px-5`.
+- Search input: `w-full sm:w-auto sm:min-w-[140px] sm:max-w-[160px] lg:max-w-[180px]` so it doesn’t force overflow.
+
+## Icons
+
+- Consistent icon size: `h-9 w-9 sm:h-10 sm:w-10 xl:h-11 xl:w-11` for toolbar icons.
