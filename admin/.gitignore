@@ -21,6 +21,9 @@ build/
 coverage/
 .nyc_output
 
+.cursor/
+admin/.cursor/
+
 # Logs
 logs/
 *.log
