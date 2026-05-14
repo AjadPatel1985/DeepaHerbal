@@ -6,6 +6,7 @@ import { useAuth } from "../contexts/AuthContext";
 
 import { AuthFormCard } from "../components/auth/AuthFormCard";
 import { PasswordInput } from "../components/common/PasswordInput";
+import { Seo } from "../seo/Seo";
 
 export const Login = () => {
   const { login, user, ready } = useAuth();
@@ -45,14 +46,27 @@ export const Login = () => {
 
   if (!ready) {
     return (
-      <main className="mx-auto flex min-h-[40vh] w-full max-w-md flex-1 items-center justify-center px-4 text-slate-600">
-        Loading…
-      </main>
+      <>
+        <Seo
+          title="Sign in"
+          description="Sign in to your DeepaHerbal customer account."
+          noindex
+        />
+        <main className="mx-auto flex min-h-[40vh] w-full max-w-md flex-1 items-center justify-center px-4 text-slate-600">
+          Loading…
+        </main>
+      </>
     );
   }
 
   return (
-    <AuthFormCard
+    <>
+      <Seo
+        title="Sign in"
+        description="Sign in to your DeepaHerbal customer account to track orders and manage your profile."
+        noindex
+      />
+      <AuthFormCard
       title="Sign in"
       subtitle="Sign in with your account credentials."
       footer={
@@ -118,5 +132,6 @@ export const Login = () => {
         </button>
       </form>
     </AuthFormCard>
+    </>
   );
 };

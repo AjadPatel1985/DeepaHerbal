@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { apiOrigin } from "../config/api";
 import { getWebsiteBlogs, type WebsiteBlogPost } from "../services/storefront/blogService";
+import { Seo } from "../seo/Seo";
 
 const DUMMY_BLOG_IMAGE =
   "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=80";
@@ -81,6 +82,10 @@ export function BlogsPage() {
 
   return (
     <div className="min-w-0 bg-[#faf9f6]">
+      <Seo
+        title="Blog"
+        description="Health, wellness, and Ayurvedic tips from DeepaHerbal—articles on nutrition, immunity, and everyday care."
+      />
       <section className="mx-auto w-full max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
         <div className="mb-5 flex min-w-0 flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
@@ -108,7 +113,12 @@ export function BlogsPage() {
               <article key={post._id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 <Link to={`/blogs/${encodeURIComponent(post.slug)}`} className="block">
                   <div className="aspect-[16/10] overflow-hidden bg-slate-100">
-                    <img src={imageUrl(post.coverImage)} alt={post.title} className="h-full w-full object-cover" loading="lazy" />
+                    <img
+                      src={imageUrl(post.coverImage)}
+                      alt={(post.coverImageAlt ?? "").trim() || post.title}
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                    />
                   </div>
                   <div className="p-4">
                     <p className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">

@@ -10,6 +10,7 @@ import { profileImageUrl, updateMyAddresses, updateProfile } from "../services/s
 import type { UserAddress } from "../types/auth";
 import { extractIndian10Digits, isValidIndianPhone, toIndianE164 } from "../utils/indianPhone";
 import { fullNameValidationMessage, isValidFullName, normalizeFullName } from "../utils/nameValidation";
+import { Seo } from "../seo/Seo";
 
 export const Profile = () => {
   const { user, refreshUser } = useAuth();
@@ -164,7 +165,13 @@ export const Profile = () => {
   const roleLabel = user.roleName ?? user.activeRoleName ?? "—";
 
   return (
-    <AuthFormCard title="Your profile" subtitle={`Signed in as ${user.email}`} wide>
+    <>
+      <Seo
+        title="Your profile"
+        description="Manage your DeepaHerbal account, saved addresses, and preferences."
+        noindex
+      />
+      <AuthFormCard title="Your profile" subtitle={`Signed in as ${user.email}`} wide>
       <div className="mb-6 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
         <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-full border border-emerald-100 bg-emerald-50">
           {imgSrc ? (
@@ -422,5 +429,6 @@ export const Profile = () => {
         </form>
       </div>
     </AuthFormCard>
+    </>
   );
 };

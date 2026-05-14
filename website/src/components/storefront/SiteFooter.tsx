@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
+import { projectName } from "../../constants/branding";
 import { subscribeEmail } from "../../services/storefront/subscriptionService";
 
 const linkClass =
@@ -206,7 +207,9 @@ export const SiteFooter = () => {
       </section>
 
       <div className="border-t border-emerald-200 bg-emerald-100/80 py-4 text-center text-xs text-slate-600">
-        <p>© {new Date().getFullYear()} Pharma. All rights reserved.</p>
+        <p>
+          © {new Date().getFullYear()} {projectName}. All rights reserved.
+        </p>
       </div>
     </footer>
   );

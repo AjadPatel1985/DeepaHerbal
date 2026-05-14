@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { AuthFormCard } from "../components/auth/AuthFormCard";
 import { useAuth } from "../contexts/AuthContext";
 import { forgotPassword } from "../services/storefront/authService";
+import { Seo } from "../seo/Seo";
 
 /**
  * `POST /auth/forgot-password` with JSON `{ email }` (same as Postman).
@@ -39,14 +40,23 @@ export const ForgotPassword = () => {
 
   if (!ready) {
     return (
-      <main className="mx-auto flex min-h-[40vh] w-full max-w-md flex-1 items-center justify-center px-4 text-slate-600">
-        Loading…
-      </main>
+      <>
+        <Seo title="Forgot password" description="Request a DeepaHerbal password reset link." noindex />
+        <main className="mx-auto flex min-h-[40vh] w-full max-w-md flex-1 items-center justify-center px-4 text-slate-600">
+          Loading…
+        </main>
+      </>
     );
   }
 
   return (
-    <AuthFormCard
+    <>
+      <Seo
+        title="Forgot password"
+        description="Request a password reset email for your DeepaHerbal account."
+        noindex
+      />
+      <AuthFormCard
       title="Forgot password"
       subtitle="We will email a reset link if this address is registered."
       footer={
@@ -87,5 +97,6 @@ export const ForgotPassword = () => {
         ) : null}
       </form>
     </AuthFormCard>
+    </>
   );
 };

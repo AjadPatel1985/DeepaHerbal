@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 
 import { submitContact } from "../services/storefront/contactService";
+import { Seo } from "../seo/Seo";
 
 export const Contact = () => {
   const [searchParams] = useSearchParams();
@@ -45,6 +46,10 @@ export const Contact = () => {
 
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <Seo
+        title="Contact us"
+        description="Reach the DeepaHerbal team for product questions, order help, or partnerships. We respond as soon as we can."
+      />
       <h1 className="text-3xl font-semibold text-slate-900">Contact Us</h1>
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">

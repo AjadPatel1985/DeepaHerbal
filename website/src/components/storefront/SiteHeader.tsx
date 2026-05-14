@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ChevronDown, Headset, LogOut, Menu, ShoppingBag, User, X } from "lucide-react";
 
-import { logoMarkSrc } from "../../constants/branding";
+import { logoMarkSrc, projectName } from "../../constants/branding";
 import { apiOrigin } from "../../config/api";
 import { useAuth } from "../../contexts/AuthContext";
 import { useCart } from "../../contexts/CartContext";
@@ -98,12 +98,15 @@ export const SiteHeader = () => {
               className="shrink-0 rounded-full ring-2 ring-emerald-100"
             />
             <span className="min-w-0">
-              <span className="block truncate text-base font-bold text-emerald-900 sm:text-lg">Pharma</span>
-              <span className="block text-xs text-slate-500">Account</span>
+              <span className="block truncate text-base font-bold text-emerald-900 sm:text-lg">{projectName}</span>
+              <span className="block text-xs text-slate-500">Herbal &amp; Ayurveda</span>
             </span>
           </Link>
 
           <nav className="hidden items-center gap-4 text-sm font-medium text-slate-700 lg:flex">
+            <Link to="/" className="hover:text-emerald-800">
+              Home
+            </Link>
             <div
               className="relative"
               onMouseEnter={() => setProductsMenuOpen(true)}
@@ -284,6 +287,13 @@ export const SiteHeader = () => {
         className={`border-t border-emerald-100 bg-white lg:hidden ${mobileOpen ? "block" : "hidden"}`}
       >
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4">
+          <Link
+            to="/"
+            className="rounded-lg border border-emerald-100 bg-white px-3 py-2 text-sm font-medium text-emerald-900"
+            onClick={() => setMobileOpen(false)}
+          >
+            Home
+          </Link>
           <Link
             to="/products"
             className="rounded-lg border border-emerald-100 bg-white px-3 py-2 text-sm font-medium text-emerald-900"

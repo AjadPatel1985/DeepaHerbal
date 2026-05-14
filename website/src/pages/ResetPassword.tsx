@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { AuthFormCard } from "../components/auth/AuthFormCard";
 import { PasswordInput } from "../components/common/PasswordInput";
 import { resetPassword } from "../services/storefront/authService";
+import { Seo } from "../seo/Seo";
 
 export function ResetPassword() {
   const navigate = useNavigate();
@@ -52,7 +53,13 @@ export function ResetPassword() {
   };
 
   return (
-    <AuthFormCard
+    <>
+      <Seo
+        title="Reset password"
+        description="Set a new password for your DeepaHerbal account using the email reset link."
+        noindex
+      />
+      <AuthFormCard
       title="Reset password"
       subtitle="Set a new password for your account."
       footer={
@@ -100,6 +107,7 @@ export function ResetPassword() {
         </button>
       </form>
     </AuthFormCard>
+    </>
   );
 }
 

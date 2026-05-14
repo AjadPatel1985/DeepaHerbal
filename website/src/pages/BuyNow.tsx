@@ -8,6 +8,7 @@ import { createStripeCheckoutDraft, createStripeCheckoutSession } from "../servi
 import { IndianPhoneInput } from "../components/common/IndianPhoneInput";
 import { extractIndian10Digits, isValidIndianPhone, toIndianE164 } from "../utils/indianPhone";
 import { fullNameValidationMessage, isValidFullName, normalizeFullName } from "../utils/nameValidation";
+import { Seo } from "../seo/Seo";
 
 /** Match backend `SHIPPING_FEE_DEFAULT` for display only (optional `.env`: VITE_SHIPPING_FEE_DEFAULT=0) */
 function defaultShippingFeeDisplay(): number {
@@ -86,6 +87,7 @@ export function BuyNowPage() {
   if (checkoutItems.length === 0) {
     return (
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+        <Seo title="Checkout" description="Your cart is empty. Add products to checkout on DeepaHerbal." noindex />
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
           <p className="text-slate-600">Your cart is empty.</p>
           <Link
@@ -109,6 +111,11 @@ export function BuyNowPage() {
 
   return (
     <main className="min-h-0 flex-1 bg-gradient-to-b from-stone-50/80 to-white">
+      <Seo
+        title="Checkout"
+        description="Complete your DeepaHerbal order with shipping details and secure Stripe payment."
+        noindex
+      />
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-6 border-b border-emerald-100 pb-5">
           <p className="text-xs font-medium uppercase tracking-wide text-emerald-800/80">Checkout</p>

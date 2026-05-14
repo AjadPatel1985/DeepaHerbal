@@ -13,6 +13,10 @@ import {
   type BlogCommentPublic,
   type WebsiteBlogPost,
 } from "../services/storefront/blogService";
+import { projectName } from "../constants/branding";
+import { JsonLd } from "../seo/JsonLd";
+import { Seo } from "../seo/Seo";
+import { absoluteUrl } from "../seo/siteUrl";
 
 const DUMMY_BLOG_IMAGE =
   "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=80";
@@ -25,6 +29,7 @@ const DUMMY_BLOG: WebsiteBlogPost = {
   content:
     "Cold weather can impact heart health by making blood vessels constrict, which increases blood pressure and workload on the heart.\n\nSimple habits can reduce risk:\n- Stay warm with proper layers\n- Avoid sudden overexertion in early morning cold\n- Keep hydrated and eat heart-friendly foods\n- Maintain regular sleep and light activity\n\nIf you have pre-existing cardiac concerns, consult your physician before changing routine.",
   coverImage: "",
+  coverImageAlt: "",
   tags: ["Immunity Wellness"],
   publishedAt: new Date().toISOString(),
 };
@@ -49,6 +54,10 @@ function isLikelyHtml(s: string): boolean {
   if (!t) return false;
   if (t.startsWith("<")) return true;
   return /<\s*[a-zA-Z][\s\S]*?>/.test(s);
+}
+
+function stripTagsLoose(s: string): string {
+  return s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function formatCommentDate(value?: string) {
@@ -141,17 +150,48 @@ export function BlogDetailPage() {
     [postData.slug, related],
   );
 
-  if (loading) {
-    return (
-      <div className="mx-auto flex min-h-[40vh] w-full max-w-7xl items-center justify-center px-4 text-sm text-slate-600 sm:px-6 lg:px-8">
-        Loading blog detail...
-      </div>
-    );
-  }
-
   const contentBody = (postData.content ?? "").trim();
   const contentFallback = (postData.excerpt ?? "").trim() || "No content available.";
   const contentIsHtml = isLikelyHtml(contentBody);
+
+  const blogDescription = useMemo(() => {
+    const ex = (postData.excerpt ?? "").trim();
+    if (ex) return ex;
+    const body = (postData.content ?? "").trim();
+    if (isLikelyHtml(body)) return stripTagsLoose(body) || postData.title;
+    return body.slice(0, 300) || postData.title;
+  }, [postData.excerpt, postData.content, postData.title]);
+
+  const coverImageAltText = (postData.coverImageAlt ?? "").trim() || postData.title;
+
+  const blogJsonLd = useMemo(() => {
+    if (!isLiveBlogPost) return null;
+    const img = imageUrl(postData.coverImage);
+    const imageAbs = img.startsWith("http") ? img : undefined;
+    return {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: postData.title,
+      description: blogDescription,
+      datePublished: postData.publishedAt,
+      image: imageAbs,
+      author: { "@type": "Organization", name: projectName },
+      publisher: { "@type": "Organization", name: projectName },
+      mainEntityOfPage: absoluteUrl(`/blogs/${encodeURIComponent(slug)}`),
+    };
+  }, [isLiveBlogPost, postData.title, postData.publishedAt, postData.coverImage, blogDescription, slug]);
+
+  if (loading) {
+    return (
+      <>
+        <Seo title="Blog article" description="Loading article on DeepaHerbal." noindex />
+        <div className="mx-auto flex min-h-[40vh] w-full max-w-7xl items-center justify-center px-4 text-sm text-slate-600 sm:px-6 lg:px-8">
+          Loading blog detail...
+        </div>
+      </>
+    );
+  }
+
   const loginReturnPath = location.pathname || `/blogs/${encodeURIComponent(slug)}`;
 
   const onSubmitComment = async (e: FormEvent<HTMLFormElement>) => {
@@ -176,6 +216,15 @@ export function BlogDetailPage() {
   };
 
   return (
+    <>
+      <Seo
+        title={postData.title}
+        description={blogDescription}
+        ogType="article"
+        ogImage={imageUrl(postData.coverImage)}
+        noindex={!isLiveBlogPost}
+      />
+      {blogJsonLd ? <JsonLd data={blogJsonLd} /> : null}
     <div className="min-w-0 bg-[#faf9f6]">
       <section className="mx-auto w-full max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
         <div className="mb-4 text-xs text-slate-500">
@@ -188,11 +237,15 @@ export function BlogDetailPage() {
               {postData.tags?.[0] || "Wellness"} <span className="mx-2 text-slate-300">|</span> {formatDate(postData.publishedAt)}
             </p>
             <div className="mt-4 overflow-hidden rounded-xl bg-slate-100">
-              <img src={imageUrl(postData.coverImage)} alt={postData.title} className="h-full max-h-[460px] w-full object-cover" />
+              <img
+                src={imageUrl(postData.coverImage)}
+                alt={coverImageAltText}
+                className="h-full max-h-[460px] w-full object-cover"
+              />
             </div>
             {contentIsHtml ? (
               <div
-                className="blog-detail-content prose prose-slate mt-6 max-w-none min-w-0 text-sm leading-7 prose-headings:scroll-mt-20 prose-a:text-emerald-700 prose-img:max-w-full prose-img:rounded-lg prose-img:shadow-sm"
+                className="blog-detail-content mt-6 max-w-none min-w-0 text-sm leading-7 text-slate-700"
                 // eslint-disable-next-line react/no-danger -- HTML authored in admin CMS
                 dangerouslySetInnerHTML={{ __html: contentBody }}
               />
@@ -293,7 +346,11 @@ export function BlogDetailPage() {
               <div className="mt-3 space-y-3">
                 {relatedPosts.map((item) => (
                   <Link key={`${item._id}-${item.slug}`} to={`/blogs/${encodeURIComponent(item.slug)}`} className="flex min-w-0 gap-3 rounded-lg border border-slate-200 p-2 hover:bg-slate-50">
-                    <img src={imageUrl(item.coverImage)} alt={item.title} className="h-16 w-20 shrink-0 rounded-md object-cover" />
+                    <img
+                      src={imageUrl(item.coverImage)}
+                      alt={(item.coverImageAlt ?? "").trim() || item.title}
+                      className="h-16 w-20 shrink-0 rounded-md object-cover"
+                    />
                     <div className="min-w-0">
                       <p className="line-clamp-2 text-sm font-medium text-slate-900">{item.title}</p>
                       <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
@@ -308,6 +365,7 @@ export function BlogDetailPage() {
         </div>
       </section>
     </div>
+    </>
   );
 }
 

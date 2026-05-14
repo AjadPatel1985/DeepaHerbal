@@ -75,7 +75,6 @@ export function ProductFormModal({
   const [stockQuantity, setStockQuantity] = useState("0");
   const [unit, setUnit] = useState("strip");
   const [sku, setSku] = useState("");
-  const [sortOrder, setSortOrder] = useState("0");
   const [isFeatured, setIsFeatured] = useState(false);
   const [isActive, setIsActive] = useState(true);
 
@@ -107,7 +106,6 @@ export function ProductFormModal({
       setStockQuantity(String(product.stockQuantity ?? 0));
       setUnit(product.unit ?? "unit");
       setSku(product.sku ?? "");
-      setSortOrder(String(product.sortOrder ?? 0));
       setIsFeatured(product.isFeatured === true);
       setIsActive(product.isActive !== false);
     } else {
@@ -123,7 +121,6 @@ export function ProductFormModal({
       setStockQuantity("0");
       setUnit("strip");
       setSku("");
-      setSortOrder("0");
       setIsFeatured(false);
       setIsActive(true);
     }
@@ -200,8 +197,13 @@ export function ProductFormModal({
       mrpVal = m;
     }
 
-    const sortNum = Number(sortOrder);
-    const sortOrderVal = Number.isFinite(sortNum) ? sortNum : 0;
+    const persistedSort =
+      mode === "edit" && product
+        ? (() => {
+            const n = Number(product.sortOrder);
+            return Number.isFinite(n) ? n : 0;
+          })()
+        : 0;
 
     const out: ProductPayload = {
       name: nameTrim,
@@ -215,7 +217,7 @@ export function ProductFormModal({
       isActive,
       sku: sku.trim(),
       isFeatured,
-      sortOrder: sortOrderVal,
+      sortOrder: persistedSort,
       imageFiles: newImageFiles,
     };
     if (mode === "edit") {
@@ -393,20 +395,6 @@ export function ProductFormModal({
               value={sku}
               onChange={(e) => setSku(e.target.value)}
               placeholder="Optional"
-            />
-          </div>
-
-          <div className="min-w-0">
-            <label htmlFor={`${baseId}-sort`} className="mb-1 block text-xs font-medium text-slate-600">
-              Sort order
-            </label>
-            <Input
-              id={`${baseId}-sort`}
-              type="number"
-              inputMode="numeric"
-              step={1}
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
             />
           </div>
 

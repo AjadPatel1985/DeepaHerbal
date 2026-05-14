@@ -12,6 +12,7 @@ import {
   updateSupportStatus,
 } from "../services/storefront/supportTicketService";
 import { apiOrigin } from "../config/api";
+import { Seo } from "../seo/Seo";
 
 function fmtDate(v?: string) {
   if (!v) return "-";
@@ -196,6 +197,11 @@ export function SupportPage() {
 
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <Seo
+        title="Support"
+        description="Create and manage support tickets for your DeepaHerbal orders and account."
+        noindex
+      />
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-semibold text-slate-900">Support Tickets</h1>

@@ -8,6 +8,7 @@ export interface WebsiteBlogPost {
   excerpt?: string;
   content?: string;
   coverImage?: string | null;
+  coverImageAlt?: string | null;
   tags?: string[];
   publishedAt?: string;
   isFeatured?: boolean;

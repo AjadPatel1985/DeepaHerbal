@@ -15,9 +15,11 @@ interface ModalProps {
   bodyClassName?: string
   footerClassName?: string
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
+  /** Tailwind z-index classes for stacking above other portaled UI (e.g. `z-[200]`). */
+  zIndexClass?: string
 }
 
-export function Modal({ isOpen, onClose, title, titleCenter, children, footer, hideHeaderBorder, hideFooterBorder, headerClassName, bodyClassName, footerClassName, size = 'md' }: ModalProps) {
+export function Modal({ isOpen, onClose, title, titleCenter, children, footer, hideHeaderBorder, hideFooterBorder, headerClassName, bodyClassName, footerClassName, size = 'md', zIndexClass }: ModalProps) {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden'
@@ -31,7 +33,7 @@ export function Modal({ isOpen, onClose, title, titleCenter, children, footer, h
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className={cn('fixed inset-0 flex items-center justify-center p-4', zIndexClass ?? 'z-50')}
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}

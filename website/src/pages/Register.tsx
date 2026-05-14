@@ -10,6 +10,7 @@ import { IndianPhoneInput } from "../components/common/IndianPhoneInput";
 import { PasswordInput } from "../components/common/PasswordInput";
 import { isValidIndianPhone, toIndianE164 } from "../utils/indianPhone";
 import { fullNameValidationMessage, isValidFullName, normalizeFullName } from "../utils/nameValidation";
+import { Seo } from "../seo/Seo";
 
 export const Register = () => {
   const { register, user, ready } = useAuth();
@@ -80,14 +81,23 @@ export const Register = () => {
 
   if (!ready) {
     return (
-      <main className="mx-auto flex min-h-[40vh] w-full max-w-md flex-1 items-center justify-center px-4 text-slate-600">
-        Loading…
-      </main>
+      <>
+        <Seo title="Create account" description="Register a DeepaHerbal customer account." noindex />
+        <main className="mx-auto flex min-h-[40vh] w-full max-w-md flex-1 items-center justify-center px-4 text-slate-600">
+          Loading…
+        </main>
+      </>
     );
   }
 
   return (
-    <AuthFormCard
+    <>
+      <Seo
+        title="Create account"
+        description="Create your DeepaHerbal customer account to shop Ayurvedic and herbal products and track orders."
+        noindex
+      />
+      <AuthFormCard
       title="Create account"
       subtitle="Register as a customer to access your profile."
       footer={
@@ -188,5 +198,6 @@ export const Register = () => {
         </button>
       </form>
     </AuthFormCard>
+    </>
   );
 };

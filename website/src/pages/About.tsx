@@ -8,6 +8,8 @@ import {
   Users,
 } from "lucide-react";
 
+import { Seo } from "../seo/Seo";
+
 const QUALITY_PILLARS = [
   {
     title: "Lab-tested purity",
@@ -66,6 +68,10 @@ function initials(name: string) {
 export function AboutPage() {
   return (
     <main className="flex-1">
+      <Seo
+        title="About us"
+        description="Learn how DeepaHerbal brings lab-tested Ayurvedic and herbal products from trusted sources to your home—with transparency and care."
+      />
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-emerald-100 bg-gradient-to-b from-emerald-50 via-white to-white">
         <div

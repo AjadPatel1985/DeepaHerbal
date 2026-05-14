@@ -24,6 +24,7 @@ import { ReturnsPage } from "./pages/Returns";
 import { ResetPassword } from "./pages/ResetPassword";
 import { SupportPage } from "./pages/Support";
 import { TermsPage } from "./pages/Terms";
+import { HomePage } from "./pages/Home";
 
 function AuthLoading() {
   return (
@@ -31,11 +32,6 @@ function AuthLoading() {
       Loading…
     </div>
   );
-}
-
-/** Landing: send signed-in users to profile, others to login. */
-function HomeRedirect() {
-  return <Navigate to="/products" replace />;
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -53,7 +49,7 @@ export default function App() {
     <>
       <Routes>
         <Route element={<MainLayout />}>
-          <Route index element={<HomeRedirect />} />
+          <Route index element={<HomePage />} />
           <Route path="login" element={<Login />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
           <Route path="reset-password" element={<ResetPassword />} />

@@ -13,6 +13,8 @@ export interface BlogDto {
   excerpt?: string;
   content?: string;
   coverImage?: string | null;
+  /** Alt text for cover image (accessibility / SEO). */
+  coverImageAlt?: string;
   authorName?: string;
   tags?: string[];
   isPublished?: boolean;
@@ -31,6 +33,7 @@ export interface BlogPayload {
   excerpt?: string;
   content?: string;
   coverImage?: string | null;
+  coverImageAlt?: string;
   /** New uploaded cover image */
   coverImageFile?: File | null;
   authorName?: string;
@@ -104,6 +107,7 @@ function toFormData(payload: BlogPayload): FormData {
   if (payload.coverImageFile) {
     fd.append("coverImage", payload.coverImageFile);
   }
+  fd.append("coverImageAlt", payload.coverImageAlt?.trim() ?? "");
   fd.append("authorName", payload.authorName?.trim() || "Editorial");
   fd.append("tags", JSON.stringify((payload.tags ?? []).map((x) => String(x).trim()).filter(Boolean)));
   fd.append("isPublished", String(payload.isPublished === true));

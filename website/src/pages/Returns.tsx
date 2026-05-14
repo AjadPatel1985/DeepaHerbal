@@ -1,8 +1,14 @@
 import { Link } from "react-router-dom";
 
+import { Seo } from "../seo/Seo";
+
 export function ReturnsPage() {
   return (
     <div className="min-w-0 flex-1 bg-stone-50/60">
+      <Seo
+        title="Return Policy"
+        description="Returns, replacements, and refunds for products purchased from DeepaHerbal."
+      />
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
         <header className="mb-8 border-b border-emerald-200/80 pb-6">
           <h1 className="text-2xl font-bold tracking-tight text-emerald-900 sm:text-3xl">Return Policy</h1>

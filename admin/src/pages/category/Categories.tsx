@@ -163,14 +163,13 @@ export function Categories() {
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-        <table className="min-w-[960px] w-full text-left text-sm">
+        <table className="min-w-[820px] w-full text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50/90">
               <th className="px-4 py-3 font-semibold text-slate-700">Image</th>
               <th className="px-4 py-3 font-semibold text-slate-700">Name</th>
               <th className="px-4 py-3 font-semibold text-slate-700">Slug</th>
               <th className="px-4 py-3 font-semibold text-slate-700">Parent</th>
-              <th className="px-4 py-3 font-semibold text-slate-700">Sort</th>
               <th className="px-4 py-3 font-semibold text-slate-700">Active</th>
               <th className="px-4 py-3 text-right font-semibold text-slate-700">Actions</th>
             </tr>
@@ -178,13 +177,13 @@ export function Categories() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
+                <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
                   Loading…
                 </td>
               </tr>
             ) : categories.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
+                <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
                   No categories found.
                 </td>
               </tr>
@@ -212,7 +211,6 @@ export function Categories() {
                     <td className="max-w-[160px] truncate px-4 py-3 text-slate-700">
                       {parentName}
                     </td>
-                    <td className="px-4 py-3 tabular-nums text-slate-700">{c.sortOrder ?? 0}</td>
                     <td className="px-4 py-3">
                       <span
                         className={cn(

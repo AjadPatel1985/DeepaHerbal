@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { apiOrigin } from "../config/api";
 import { useCart } from "../contexts/CartContext";
 import { getWebsiteProducts, type WebsiteProductItem } from "../services/storefront/productCatalogService";
+import { Seo } from "../seo/Seo";
 
 const DUMMY_PRODUCT_IMAGE =
   "https://images.unsplash.com/photo-1584017911766-d451b3d0e843?auto=format&fit=crop&w=700&q=80";
@@ -97,6 +98,10 @@ export function ProductsPage() {
 
   return (
     <div className="min-w-0 bg-[#f7f7f7]">
+      <Seo
+        title="Products"
+        description="Shop herbal and Ayurvedic wellness products on DeepaHerbal—authentic formulations, clear pricing, and home delivery."
+      />
       <section className="mx-auto w-full max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
         <div className="mb-5 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-full border border-slate-200 bg-white px-4 py-3">
           <button

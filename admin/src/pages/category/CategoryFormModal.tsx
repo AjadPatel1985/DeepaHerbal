@@ -56,7 +56,6 @@ export function CategoryFormModal({
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [parent, setParent] = useState<string>("");
-  const [sortOrder, setSortOrder] = useState("0");
   const [isActive, setIsActive] = useState(true);
 
   useEffect(() => {
@@ -81,7 +80,6 @@ export function CategoryFormModal({
       setImagePreview(storedImageUrl(category.image ?? null));
       const pid = parentId(category);
       setParent(pid ?? "");
-      setSortOrder(String(category.sortOrder ?? 0));
       setIsActive(category.isActive !== false);
     } else {
       setName("");
@@ -89,7 +87,6 @@ export function CategoryFormModal({
       setImageFile(null);
       setImagePreview(null);
       setParent("");
-      setSortOrder("0");
       setIsActive(true);
     }
   }, [open, mode, category]);
@@ -139,12 +136,18 @@ export function CategoryFormModal({
       return;
     }
 
-    const sortNum = Number.parseInt(sortOrder, 10);
+    const persistedSort =
+      mode === "edit" && category
+        ? (() => {
+            const n = Number.parseInt(String(category.sortOrder ?? 0), 10);
+            return Number.isFinite(n) ? n : 0;
+          })()
+        : 0;
     const payload: CreateCategoryPayload = {
       name: trimmed,
       description: description.trim(),
       parent: parent || null,
-      sortOrder: Number.isFinite(sortNum) ? sortNum : 0,
+      sortOrder: persistedSort,
       isActive,
       imageFile: imageFile ?? undefined,
     };
@@ -278,21 +281,8 @@ export function CategoryFormModal({
           </select>
         </div>
 
-        <div className="flex flex-wrap gap-4">
-          <div className="min-w-[120px] flex-1">
-            <label htmlFor="cat-sort" className="mb-1 block text-sm font-medium text-slate-700">
-              Sort order
-            </label>
-            <Input
-              id="cat-sort"
-              type="number"
-              inputMode="numeric"
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
-            />
-          </div>
-          <div className="flex items-end pb-1">
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+        <div className="flex items-center gap-4 pb-1">
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
               <input
                 type="checkbox"
                 checked={isActive}
@@ -303,7 +293,6 @@ export function CategoryFormModal({
               />
               Active
             </label>
-          </div>
         </div>
       </form>
     </Modal>

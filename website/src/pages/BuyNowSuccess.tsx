@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { useCart } from "../contexts/CartContext";
 import { getStripeSessionOrder } from "../services/storefront/stripeCheckoutService";
+import { Seo } from "../seo/Seo";
 
 export function BuyNowSuccessPage() {
   const { refreshCart } = useCart();
@@ -59,6 +60,11 @@ export function BuyNowSuccessPage() {
 
   return (
     <main className="mx-auto w-full max-w-lg flex-1 px-4 py-12 sm:px-6 lg:px-8">
+      <Seo
+        title="Payment complete"
+        description="Your DeepaHerbal order confirmation and payment summary."
+        noindex
+      />
       <div className="rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
         <h1 className="text-xl font-semibold text-slate-900">Payment complete</h1>
         {!sessionId ? (

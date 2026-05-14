@@ -12,6 +12,7 @@ import {
 } from "../services/storefront/orderService";
 import { createReview, updateReview } from "../services/storefront/reviewService";
 import { createReturnRequest } from "../services/storefront/returnService";
+import { Seo } from "../seo/Seo";
 
 const PAGE_SIZE = 20;
 
@@ -267,6 +268,11 @@ export function OrdersPage() {
 
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <Seo
+        title="My orders"
+        description="View order history, track shipments, and manage returns on DeepaHerbal."
+        noindex
+      />
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-semibold text-slate-900">My Orders</h1>
