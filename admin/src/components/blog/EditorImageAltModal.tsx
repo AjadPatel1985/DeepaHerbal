@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
-import { Textarea } from "@/components/ui/Textarea";
 
 /** Positive pixel dimension for HTML width/height attributes (1–8192). */
 export function parseEditorImageDimensionPx(raw: string): number | null {
@@ -75,17 +74,17 @@ export function EditorImageAltModal({
 
       <div className="min-w-0 space-y-4">
         <div className="min-w-0">
-          <label htmlFor={altFieldId} className="mb-2 block text-sm font-semibold text-slate-900">
+          <label htmlFor={altFieldId} className="mb-1.5 block text-xs font-medium text-slate-600">
             Alt text
           </label>
-          <Textarea
+          <Input
             id={altFieldId}
-            rows={2}
+            type="text"
             value={altText}
             onChange={(e) => onAltTextChange(e.target.value)}
             placeholder="What the image shows (for accessibility)"
             maxLength={450}
-            className="w-full min-w-0 resize-y"
+            className="w-full min-w-0"
           />
         </div>
 

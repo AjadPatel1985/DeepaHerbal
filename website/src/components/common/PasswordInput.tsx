@@ -11,6 +11,8 @@ type PasswordInputProps = {
   minLength?: number;
   placeholder?: string;
   className?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 };
 
 export function PasswordInput({
@@ -23,6 +25,8 @@ export function PasswordInput({
   minLength,
   placeholder,
   className = "",
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
 
@@ -40,6 +44,8 @@ export function PasswordInput({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        aria-invalid={ariaInvalid === true ? true : undefined}
+        aria-describedby={ariaDescribedBy}
         className="w-full min-w-0 border-0 bg-transparent px-3 py-2.5 text-slate-900 outline-none"
       />
       <button

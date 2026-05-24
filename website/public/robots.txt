@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
 
+# Static fallback for local dev. In production, proxy /sitemap.xml to the API
+# (dynamic sitemap includes all products and blogs) or set:
+# Sitemap: https://<api-host>/sitemap.xml
 Sitemap: /sitemap.xml

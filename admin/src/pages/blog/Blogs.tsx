@@ -15,7 +15,7 @@ import {
 } from "@/services/blogService";
 import { cn } from "@/utils/cn";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 const COMMENTS_PAGE_SIZE = 8;
 
 function formatDate(iso?: string | null): string {

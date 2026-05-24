@@ -1,35 +1,36 @@
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  BookOpen,
   FlaskConical,
   Leaf,
   ShieldCheck,
-  Sparkles,
   Users,
 } from "lucide-react";
 
+import { projectName } from "../constants/branding";
 import { Seo } from "../seo/Seo";
 
 const QUALITY_PILLARS = [
   {
-    title: "Lab-tested purity",
-    text: "Batches are checked for purity, potency, and safety—no contaminants and no compromises on what reaches your home.",
+    title: "Shuddhi you can verify",
+    text: "Herbs and finished goods are screened for identity, purity, and safety—so what supports your agni and ojas is clean, consistent, and fit for daily use.",
     Icon: FlaskConical,
   },
   {
-    title: "Farm to formulation",
-    text: "Traceability from trusted growers through formulation so you know the journey behind every product.",
+    title: "From soil to churna",
+    text: "We favour traceable botanicals—many rooted in India’s classical growing regions—handled with care from drying and milling through to balanced formulations.",
     Icon: Leaf,
   },
   {
-    title: "Trusted wellness",
-    text: "Built for families who want natural, straightforward care they can rely on day after day.",
+    title: "Wellness for real households",
+    text: "Ayurveda is a living practice: teas, oils, and rasayanas meant for busy mornings, seasonal shifts, and the rhythms of family life—not one-size “miracle” promises.",
     Icon: Users,
   },
   {
-    title: "Science-backed Ayurveda",
-    text: "Classical Ayurvedic principles paired with modern checks—tradition with discipline, not hype.",
-    Icon: Sparkles,
+    title: "Samhita-informed discipline",
+    text: "Classical ideas—dosha, dhatu, rasa, and virya—guide how we think about blends, then modern checks keep batches honest. Tradition first, hype never.",
+    Icon: BookOpen,
   },
 ] as const;
 
@@ -37,22 +38,22 @@ const LEADERS = [
   {
     name: "Shrawan Daga",
     role: "Founder & CEO",
-    text: "Focused on making high-quality, trustworthy Ayurveda accessible and practical in daily life.",
+    text: "Champions Ayurveda that is clear to read on the label and simple to fold into dinacharya—authentic, approachable, and built for the long term.",
   },
   {
     name: "Krishna Daga",
     role: "Co-Founder",
-    text: "Leads transparent sourcing, fair pricing, and delivery practices customers can trust.",
+    text: "Oversees fair, transparent sourcing of botanicals and oils so every herb’s journey from field to bottle respects both farmer and customer.",
   },
   {
     name: "Nikhil Daga",
     role: "Co-Founder",
-    text: "Shapes formulations for consistent, effective wellness outcomes you can feel.",
+    text: "Works with formulation logic drawn from classical texts—balancing gunas and prabhava—so products feel purposeful, not generic.",
   },
   {
     name: "Gaurav Daga",
     role: "Co-Founder",
-    text: "Drives quality execution—from operations to the standards behind every dispatch.",
+    text: "Guards operational rigour from dispatch to documentation, because Ayurveda only earns trust when quality never slips at the shelf.",
   },
 ] as const;
 
@@ -70,7 +71,7 @@ export function AboutPage() {
     <main className="flex-1">
       <Seo
         title="About us"
-        description="Learn how DeepaHerbal brings lab-tested Ayurvedic and herbal products from trusted sources to your home—with transparency and care."
+        description={`Discover how ${projectName} honours classical Ayurveda—dosha-aware herbs, shuddhi-tested batches, and honest sourcing—for balanced daily wellness.`}
       />
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-emerald-100 bg-gradient-to-b from-emerald-50 via-white to-white">
@@ -83,14 +84,14 @@ export function AboutPage() {
         />
         <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-semibold uppercase tracking-wider text-emerald-800">DeepaHerbal</p>
+            <p className="text-sm font-semibold uppercase tracking-wider text-emerald-800">Ayurveda &amp; botanicals</p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
-              Honest Ayurveda for everyday wellness
+              Living Ayurveda for balance in body and mind
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-              We believe Ayurveda deserves clarity, transparency, and uncompromising quality. From herbs sourced with
-              care to formulations validated by experts and labs, every step is built so you can choose natural
-              wellness with confidence.
+              Ayurveda sees health as harmony between doshas, strong agni, and resilient ojas. At {projectName} we
+              translate that lens into teas, churnas, oils, and rasayanas you can trust—roots, resins, and leaves chosen
+              with classical insight, then checked with modern rigour so your daily ritual stays pure and true.
             </p>
             <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <Link
@@ -111,7 +112,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
+      <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
         {/* Vision / mission */}
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
           <article className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
@@ -120,8 +121,9 @@ export function AboutPage() {
             </div>
             <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">Our vision</h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-              To make authentic Ayurveda easy to understand, easy to access, and worthy of long-term trust—without
-              confusing jargon or unverified claims.
+              To help every household rediscover svasthya—steady vitality—through Ayurveda that is readable, reachable,
+              and respectful of the old texts. We want prakriti-aware choices, seasonal wisdom, and gentle routines to
+              feel natural again, not intimidating.
             </p>
           </article>
           <article className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
@@ -130,8 +132,9 @@ export function AboutPage() {
             </div>
             <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">What we stand for</h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Straightforward products that blend tradition with disciplined testing—wellness you can feel good about
-              recommending to family and friends.
+              Formulations guided by rasa, virya, and vipaka—not marketing fads—paired with disciplined testing and
+              transparent sourcing. Ayurveda is a path of alignment; our work is to keep that path clear, kind, and
+              worthy of your grandmother’s kitchen and your own.
             </p>
           </article>
         </section>
@@ -139,9 +142,10 @@ export function AboutPage() {
         {/* Quality promise */}
         <section className="mt-12 md:mt-16">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Our quality promise</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Our Ayurvedic promise</h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Four pillars guide how we formulate, source, and deliver—so you always know what you are bringing home.
+              Four commitments anchor how we think about herbs, blends, and care—so what supports your dosha balance is
+              as honest as the label on the jar.
             </p>
           </div>
           <ul className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4 lg:gap-6">
@@ -160,17 +164,18 @@ export function AboutPage() {
           </ul>
         </section>
 
-        {/* Founder story */}
+        {/* Ayurveda roots */}
         <section className="mt-12 rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/90 to-white px-6 py-8 sm:mt-16 sm:px-10 sm:py-10">
-          <h2 className="text-xl font-semibold text-slate-900 sm:text-2xl">Founder&apos;s story</h2>
+          <h2 className="text-xl font-semibold text-slate-900 sm:text-2xl">Why Ayurveda guides us</h2>
           <blockquote className="mt-4 border-l-4 border-emerald-600 pl-5 text-sm italic leading-relaxed text-slate-700 sm:text-base">
-            DeepaHerbal was born from a simple goal: offer Ayurveda that people can trust—clear labels, honest sourcing,
-            and products made for real routines, not trends.
+            {projectName} began with a wish to protect what is precious in our tradition: slow-formulated botanicals,
+            respectful sourcing, and guidance that honours vaidya wisdom—without diluting it for passing fads.
           </blockquote>
           <p className="mt-6 text-sm leading-relaxed text-slate-600 sm:text-base">
-            From our base in Jodhpur, we continue to invest in in-house checks, practical innovation, and support that
-            respects your time. Whether you are new to herbs or have grown up with them, we are here to make natural
-            wellness feel approachable and dependable.
+            Rooted in Jodhpur, we still begin with the plant—its harvest window, its native character, and its energetics—before it ever
+            becomes a churna or taila in your home. Whether you are easing into triphala or deepening a lifelong
+            sadhana with herbs, we want Ayurveda to feel like continuity: ancient insight, cared for with today’s
+            discipline.
           </p>
         </section>
 
@@ -179,7 +184,8 @@ export function AboutPage() {
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Leadership</h2>
             <p className="mt-3 text-sm text-slate-600 sm:text-base">
-              A family-led team united around quality, transparency, and care for every customer.
+              A family-led team stewarding Ayurvedic integrity—from classical formulation thinking to the care that
+              reaches your doorstep.
             </p>
           </div>
           <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4">
@@ -205,9 +211,10 @@ export function AboutPage() {
         {/* Bottom CTA */}
         <section className="mt-12 sm:mt-16">
           <div className="rounded-2xl bg-emerald-900 px-6 py-10 text-center sm:px-10 sm:py-12">
-            <h2 className="text-xl font-semibold text-white sm:text-2xl">Ready to explore our range?</h2>
+            <h2 className="text-xl font-semibold text-white sm:text-2xl">Begin or deepen your Ayurvedic path</h2>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-emerald-100 sm:text-base">
-              Browse formulations crafted with the same values you read about here—natural, tested, and made with care.
+              Explore herbs, oils, and blends chosen to nourish agni, steady the mind, and support the seasons—always
+              with the transparency this science of life deserves.
             </p>
             <Link
               to="/products"

@@ -10,7 +10,18 @@ import { profileImageUrl, updateMyAddresses, updateProfile } from "../services/s
 import type { UserAddress } from "../types/auth";
 import { extractIndian10Digits, isValidIndianPhone, toIndianE164 } from "../utils/indianPhone";
 import { fullNameValidationMessage, isValidFullName, normalizeFullName } from "../utils/nameValidation";
+import { isValidEmailShape } from "../utils/formValidation";
 import { Seo } from "../seo/Seo";
+
+type ProfileFieldErrors = {
+  name?: string;
+  email?: string;
+  mobile?: string;
+  password?: string;
+};
+
+type AddrFieldKey = "fullName" | "phone" | "delivery" | "state" | "city" | "pincode" | "country";
+type AddrFieldErrors = Partial<Record<AddrFieldKey, string>>;
 
 export const Profile = () => {
   const { user, refreshUser } = useAuth();
@@ -37,6 +48,8 @@ export const Profile = () => {
 
   const [addrError, setAddrError] = useState<string | null>(null);
   const [addrPending, setAddrPending] = useState(false);
+  const [profileFieldErrors, setProfileFieldErrors] = useState<ProfileFieldErrors>({});
+  const [addrFieldErrors, setAddrFieldErrors] = useState<AddrFieldErrors>({});
 
   const indiaStates = useMemo(() => State.getStatesOfCountry("IN"), []);
   const citiesByState = useMemo(() => {
@@ -91,19 +104,27 @@ export const Profile = () => {
     e.preventDefault();
     setError(null);
     setSuccess(null);
-    if (!isValidFullName(name)) {
-      setError(fullNameValidationMessage("Full name"));
+    setProfileFieldErrors({});
+
+    const next: ProfileFieldErrors = {};
+    if (!isValidFullName(name)) next.name = fullNameValidationMessage("Full name");
+    const em = email.trim();
+    if (!em) next.email = "Enter your email.";
+    else if (!isValidEmailShape(em)) next.email = "Enter a valid email address.";
+    if (mobileNo.trim() && !isValidIndianPhone(mobileNo)) next.mobile = "Mobile number must be exactly 10 digits.";
+    const pw = password.trim();
+    if (pw && pw.length < 6) next.password = "Password must be at least 6 characters.";
+
+    if (Object.keys(next).length > 0) {
+      setProfileFieldErrors(next);
       return;
     }
-    if (mobileNo.trim() && !isValidIndianPhone(mobileNo)) {
-      setError("Mobile number must be exactly 10 digits.");
-      return;
-    }
+
     setPending(true);
     try {
       await updateProfile({
         name: normalizeFullName(name),
-        email: email.trim(),
+        email: em,
         mobileNo: mobileNo.trim() ? toIndianE164(mobileNo) : "",
         password: password.trim() || undefined,
         profileImage: avatar,
@@ -122,18 +143,22 @@ export const Profile = () => {
   const handleAddressSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAddrError(null);
-    if (!isValidFullName(addrFullName)) {
-      setAddrError(fullNameValidationMessage("Delivery full name"));
+    setAddrFieldErrors({});
+
+    const next: AddrFieldErrors = {};
+    if (!isValidFullName(addrFullName)) next.fullName = fullNameValidationMessage("Delivery full name");
+    if (!isValidIndianPhone(addrPhone)) next.phone = "Delivery phone must be exactly 10 digits.";
+    if (!addrDeliveryAddress.trim()) next.delivery = "Enter delivery address.";
+    if (!addrStateCode.trim() || !addrStateName.trim()) next.state = "Select a state.";
+    if (!addrCity.trim()) next.city = "Select a city.";
+    if (!addrPincode.trim()) next.pincode = "Enter pincode.";
+    if (!addrCountry.trim()) next.country = "Enter country.";
+
+    if (Object.keys(next).length > 0) {
+      setAddrFieldErrors(next);
       return;
     }
-    if (!isValidIndianPhone(addrPhone)) {
-      setAddrError("Delivery phone must be exactly 10 digits.");
-      return;
-    }
-    if (!addrDeliveryAddress.trim() || !addrCity.trim() || !addrStateName.trim() || !addrPincode.trim()) {
-      setAddrError("Please fill delivery address, city, state, and pincode.");
-      return;
-    }
+
     const payload: UserAddress[] = [
       {
         fullName: normalizeFullName(addrFullName),
@@ -152,6 +177,7 @@ export const Profile = () => {
       await updateMyAddresses(payload);
       await refreshUser();
       setAddrError(null);
+      setAddrFieldErrors({});
       toast.success("Delivery address saved.");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not save address.";
@@ -199,7 +225,7 @@ export const Profile = () => {
         </div>
       </div>
 
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+      <form noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
         {error ? (
           <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
             {error}
@@ -220,11 +246,24 @@ export const Profile = () => {
             name="name"
             type="text"
             autoComplete="name"
-            required
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            onChange={(e) => {
+              setName(e.target.value);
+              setProfileFieldErrors((p) => ({ ...p, name: undefined }));
+            }}
+            aria-invalid={profileFieldErrors.name ? true : undefined}
+            aria-describedby={profileFieldErrors.name ? "profile-name-error" : undefined}
+            className={`mt-1 w-full min-w-0 rounded-lg border px-3 py-2.5 text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${
+              profileFieldErrors.name
+                ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
+                : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20"
+            }`}
           />
+          {profileFieldErrors.name ? (
+            <p id="profile-name-error" className="mt-1 text-sm text-red-600" role="alert">
+              {profileFieldErrors.name}
+            </p>
+          ) : null}
         </div>
 
         <div>
@@ -236,18 +275,51 @@ export const Profile = () => {
             name="email"
             type="email"
             autoComplete="email"
-            required
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setProfileFieldErrors((p) => ({ ...p, email: undefined }));
+            }}
+            aria-invalid={profileFieldErrors.email ? true : undefined}
+            aria-describedby={profileFieldErrors.email ? "profile-email-error" : undefined}
+            className={`mt-1 w-full min-w-0 rounded-lg border px-3 py-2.5 text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${
+              profileFieldErrors.email
+                ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
+                : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20"
+            }`}
           />
+          {profileFieldErrors.email ? (
+            <p id="profile-email-error" className="mt-1 text-sm text-red-600" role="alert">
+              {profileFieldErrors.email}
+            </p>
+          ) : null}
         </div>
 
         <div>
           <label htmlFor="profile-phone" className="block text-sm font-medium text-slate-700">
             Mobile <span className="font-normal text-slate-500">(optional)</span>
           </label>
-          <IndianPhoneInput id="profile-phone" name="mobileNo" value={mobileNo} onChange={setMobileNo} />
+          <IndianPhoneInput
+            id="profile-phone"
+            name="mobileNo"
+            value={mobileNo}
+            onChange={(v) => {
+              setMobileNo(v);
+              setProfileFieldErrors((p) => ({ ...p, mobile: undefined }));
+            }}
+            aria-invalid={profileFieldErrors.mobile ? true : undefined}
+            aria-describedby={profileFieldErrors.mobile ? "profile-mobile-error" : undefined}
+            className={
+              profileFieldErrors.mobile
+                ? "border-red-300 focus-within:border-red-500 focus-within:ring-red-500/20"
+                : ""
+            }
+          />
+          {profileFieldErrors.mobile ? (
+            <p id="profile-mobile-error" className="mt-1 text-sm text-red-600" role="alert">
+              {profileFieldErrors.mobile}
+            </p>
+          ) : null}
         </div>
 
         <div>
@@ -259,9 +331,24 @@ export const Profile = () => {
             name="password"
             autoComplete="new-password"
             value={password}
-            onChange={setPassword}
+            onChange={(v) => {
+              setPassword(v);
+              setProfileFieldErrors((p) => ({ ...p, password: undefined }));
+            }}
+            aria-invalid={profileFieldErrors.password ? true : undefined}
+            aria-describedby={profileFieldErrors.password ? "profile-password-error" : undefined}
+            className={
+              profileFieldErrors.password
+                ? "border-red-300 focus-within:border-red-500 focus-within:ring-red-500/20"
+                : ""
+            }
           />
           <p className="mt-1 text-xs text-slate-500">Leave blank to keep your current password.</p>
+          {profileFieldErrors.password ? (
+            <p id="profile-password-error" className="mt-1 text-sm text-red-600" role="alert">
+              {profileFieldErrors.password}
+            </p>
+          ) : null}
         </div>
 
         <button
@@ -279,7 +366,7 @@ export const Profile = () => {
           Saved for checkout. We ship across India — fields marked * are required.
         </p>
 
-        <form onSubmit={(e) => void handleAddressSubmit(e)} className="mt-6 space-y-4">
+        <form noValidate onSubmit={(e) => void handleAddressSubmit(e)} className="mt-6 space-y-4">
           {addrError ? (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
               {addrError}
@@ -293,12 +380,25 @@ export const Profile = () => {
               </label>
               <input
                 id="addr-fullname"
-                required
                 autoComplete="name"
                 value={addrFullName}
-                onChange={(e) => setAddrFullName(e.target.value)}
-                className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                onChange={(e) => {
+                  setAddrFullName(e.target.value);
+                  setAddrFieldErrors((p) => ({ ...p, fullName: undefined }));
+                }}
+                aria-invalid={addrFieldErrors.fullName ? true : undefined}
+                aria-describedby={addrFieldErrors.fullName ? "addr-fullname-error" : undefined}
+                className={`mt-1 w-full min-w-0 rounded-lg border px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${
+                  addrFieldErrors.fullName
+                    ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
+                    : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20"
+                }`}
               />
+              {addrFieldErrors.fullName ? (
+                <p id="addr-fullname-error" className="mt-1 text-sm text-red-600" role="alert">
+                  {addrFieldErrors.fullName}
+                </p>
+              ) : null}
             </div>
             <div className="min-w-0 sm:col-span-2">
               <label htmlFor="addr-phone" className="block text-sm font-medium text-slate-700">
@@ -306,11 +406,25 @@ export const Profile = () => {
               </label>
               <IndianPhoneInput
                 id="addr-phone"
-                required
                 autoComplete="tel-national"
                 value={addrPhone}
-                onChange={setAddrPhone}
+                onChange={(v) => {
+                  setAddrPhone(v);
+                  setAddrFieldErrors((p) => ({ ...p, phone: undefined }));
+                }}
+                aria-invalid={addrFieldErrors.phone ? true : undefined}
+                aria-describedby={addrFieldErrors.phone ? "addr-phone-error" : undefined}
+                className={
+                  addrFieldErrors.phone
+                    ? "border-red-300 focus-within:border-red-500 focus-within:ring-red-500/20"
+                    : ""
+                }
               />
+              {addrFieldErrors.phone ? (
+                <p id="addr-phone-error" className="mt-1 text-sm text-red-600" role="alert">
+                  {addrFieldErrors.phone}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -320,14 +434,27 @@ export const Profile = () => {
             </label>
             <textarea
               id="addr-delivery"
-              required
               rows={4}
               autoComplete="street-address"
               value={addrDeliveryAddress}
-              onChange={(e) => setAddrDeliveryAddress(e.target.value)}
+              onChange={(e) => {
+                setAddrDeliveryAddress(e.target.value);
+                setAddrFieldErrors((p) => ({ ...p, delivery: undefined }));
+              }}
+              aria-invalid={addrFieldErrors.delivery ? true : undefined}
+              aria-describedby={addrFieldErrors.delivery ? "addr-delivery-error" : undefined}
               placeholder="House or flat no., street, area, nearby reference"
-              className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              className={`mt-1 w-full min-w-0 rounded-lg border px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${
+                addrFieldErrors.delivery
+                  ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
+                  : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20"
+              }`}
             />
+            {addrFieldErrors.delivery ? (
+              <p id="addr-delivery-error" className="mt-1 text-sm text-red-600" role="alert">
+                {addrFieldErrors.delivery}
+              </p>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -337,7 +464,6 @@ export const Profile = () => {
               </label>
               <select
                 id="addr-state"
-                required
                 value={addrStateCode}
                 onChange={(e) => {
                   const code = e.target.value;
@@ -345,8 +471,15 @@ export const Profile = () => {
                   const selected = indiaStates.find((x) => x.isoCode === code);
                   setAddrStateName(selected?.name ?? "");
                   setAddrCity("");
+                  setAddrFieldErrors((p) => ({ ...p, state: undefined, city: undefined }));
                 }}
-                className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                aria-invalid={addrFieldErrors.state ? true : undefined}
+                aria-describedby={addrFieldErrors.state ? "addr-state-error" : undefined}
+                className={`mt-1 w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${
+                  addrFieldErrors.state
+                    ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
+                    : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20"
+                }`}
               >
                 <option value="">Select state</option>
                 {indiaStates.map((x) => (
@@ -355,6 +488,11 @@ export const Profile = () => {
                   </option>
                 ))}
               </select>
+              {addrFieldErrors.state ? (
+                <p id="addr-state-error" className="mt-1 text-sm text-red-600" role="alert">
+                  {addrFieldErrors.state}
+                </p>
+              ) : null}
             </div>
             <div className="min-w-0">
               <label htmlFor="addr-city" className="block text-sm font-medium text-slate-700">
@@ -362,11 +500,19 @@ export const Profile = () => {
               </label>
               <select
                 id="addr-city"
-                required
                 value={addrCity}
-                onChange={(e) => setAddrCity(e.target.value)}
+                onChange={(e) => {
+                  setAddrCity(e.target.value);
+                  setAddrFieldErrors((p) => ({ ...p, city: undefined }));
+                }}
                 disabled={!addrStateCode}
-                className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                aria-invalid={addrFieldErrors.city ? true : undefined}
+                aria-describedby={addrFieldErrors.city ? "addr-city-error" : undefined}
+                className={`mt-1 w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 ${
+                  addrFieldErrors.city
+                    ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
+                    : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20"
+                }`}
               >
                 <option value="">{addrStateCode ? "Select city" : "Select state first"}</option>
                 {citiesByState.map((x) => (
@@ -375,6 +521,11 @@ export const Profile = () => {
                   </option>
                 ))}
               </select>
+              {addrFieldErrors.city ? (
+                <p id="addr-city-error" className="mt-1 text-sm text-red-600" role="alert">
+                  {addrFieldErrors.city}
+                </p>
+              ) : null}
             </div>
             <div className="min-w-0">
               <label htmlFor="addr-pincode" className="block text-sm font-medium text-slate-700">
@@ -382,14 +533,26 @@ export const Profile = () => {
               </label>
               <input
                 id="addr-pincode"
-                required
                 inputMode="numeric"
-                pattern="[0-9]*"
                 maxLength={10}
                 value={addrPincode}
-                onChange={(e) => setAddrPincode(e.target.value)}
-                className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                onChange={(e) => {
+                  setAddrPincode(e.target.value);
+                  setAddrFieldErrors((p) => ({ ...p, pincode: undefined }));
+                }}
+                aria-invalid={addrFieldErrors.pincode ? true : undefined}
+                aria-describedby={addrFieldErrors.pincode ? "addr-pincode-error" : undefined}
+                className={`mt-1 w-full min-w-0 rounded-lg border px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${
+                  addrFieldErrors.pincode
+                    ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
+                    : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20"
+                }`}
               />
+              {addrFieldErrors.pincode ? (
+                <p id="addr-pincode-error" className="mt-1 text-sm text-red-600" role="alert">
+                  {addrFieldErrors.pincode}
+                </p>
+              ) : null}
             </div>
             <div className="min-w-0">
               <label htmlFor="addr-country" className="block text-sm font-medium text-slate-700">
@@ -397,11 +560,24 @@ export const Profile = () => {
               </label>
               <input
                 id="addr-country"
-                required
                 value={addrCountry}
-                onChange={(e) => setAddrCountry(e.target.value)}
-                className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                onChange={(e) => {
+                  setAddrCountry(e.target.value);
+                  setAddrFieldErrors((p) => ({ ...p, country: undefined }));
+                }}
+                aria-invalid={addrFieldErrors.country ? true : undefined}
+                aria-describedby={addrFieldErrors.country ? "addr-country-error" : undefined}
+                className={`mt-1 w-full min-w-0 rounded-lg border px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${
+                  addrFieldErrors.country
+                    ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
+                    : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20"
+                }`}
               />
+              {addrFieldErrors.country ? (
+                <p id="addr-country-error" className="mt-1 text-sm text-red-600" role="alert">
+                  {addrFieldErrors.country}
+                </p>
+              ) : null}
             </div>
           </div>
 

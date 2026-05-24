@@ -14,11 +14,28 @@ import {
 import { apiOrigin } from "../config/api";
 import { Seo } from "../seo/Seo";
 
-function fmtDate(v?: string) {
-  if (!v) return "-";
+function parseSupportDate(v?: string): Date | null {
+  if (!v) return null;
   const d = new Date(v);
-  if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleString();
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function fmtSupportDate(v?: string) {
+  const d = parseSupportDate(v);
+  if (!d) return "-";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function fmtSupportTime(v?: string) {
+  const d = parseSupportDate(v);
+  if (!d) return "-";
+  return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+}
+
+function fmtSupportDateTime(v?: string) {
+  const d = parseSupportDate(v);
+  if (!d) return "-";
+  return `${fmtSupportDate(v)} · ${fmtSupportTime(v)}`;
 }
 
 function statusClasses(status: string) {
@@ -158,6 +175,10 @@ export function SupportPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
 
+  const [ticketTitleError, setTicketTitleError] = useState<string | null>(null);
+  const [ticketMessageError, setTicketMessageError] = useState<string | null>(null);
+  const [replyFieldError, setReplyFieldError] = useState<string | null>(null);
+
   const selectedStatus = useMemo<SupportStatus>(() => {
     if (!detail?.status) return "Open";
     return detail.status;
@@ -196,7 +217,7 @@ export function SupportPage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
       <Seo
         title="Support"
         description="Create and manage support tickets for your DeepaHerbal orders and account."
@@ -238,7 +259,12 @@ export function SupportPage() {
                     {x.priority}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">{fmtDate(x.createdAt || x.openDate)}</p>
+                <time
+                  dateTime={x.createdAt || x.openDate || undefined}
+                  className="mt-1 block text-xs text-slate-500"
+                >
+                  {fmtSupportDateTime(x.createdAt || x.openDate)}
+                </time>
               </div>
               <div className="px-4 py-4">
                 <p className="line-clamp-3 text-sm leading-6 text-slate-600">{x.message}</p>
@@ -338,7 +364,9 @@ export function SupportPage() {
                 {replies.map((r, idx) => (
                   <div key={`${r._id || idx}`} className="rounded-md bg-slate-50 px-3 py-2">
                     <p className="text-sm text-slate-800">{r.message}</p>
-                    <p className="mt-1 text-xs text-slate-500">{r.repliedBy?.name || "User"} · {fmtDate(r.replyDate)}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {r.repliedBy?.name || "User"} · {fmtSupportDateTime(r.replyDate)}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -346,13 +374,20 @@ export function SupportPage() {
 
             <form
               className="mt-4 flex min-w-0 flex-wrap gap-2"
+              noValidate
               onSubmit={async (e) => {
                 e.preventDefault();
-                if (!selectedId || !replyMessage.trim()) return;
+                setReplyFieldError(null);
+                if (!selectedId) return;
+                const reply = replyMessage.trim();
+                if (!reply) {
+                  setReplyFieldError("Enter a reply.");
+                  return;
+                }
                 setReplyPending(true);
                 setError(null);
                 try {
-                  const res = await replySupportTicket(selectedId, replyMessage.trim());
+                  const res = await replySupportTicket(selectedId, reply);
                   setDetail(res.ticket);
                   setReplies(res.replies || []);
                   setReplyMessage("");
@@ -364,15 +399,32 @@ export function SupportPage() {
                 }
               }}
             >
-              <input
-                value={replyMessage}
-                onChange={(e) => setReplyMessage(e.target.value)}
-                placeholder="Write reply..."
-                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
+              <div className="min-w-0 flex-1">
+                <input
+                  id="support-reply-input"
+                  value={replyMessage}
+                  onChange={(e) => {
+                    setReplyMessage(e.target.value);
+                    setReplyFieldError(null);
+                  }}
+                  placeholder="Write reply..."
+                  aria-invalid={replyFieldError ? true : undefined}
+                  aria-describedby={replyFieldError ? "support-reply-error" : undefined}
+                  className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                    replyFieldError
+                      ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
+                      : "border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20"
+                  }`}
+                />
+                {replyFieldError ? (
+                  <p id="support-reply-error" className="mt-1 text-xs text-red-600" role="alert">
+                    {replyFieldError}
+                  </p>
+                ) : null}
+              </div>
               <button
                 type="submit"
-                disabled={replyPending || !replyMessage.trim()}
+                disabled={replyPending}
                 className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
               >
                 {replyPending ? "Sending..." : "Reply"}
@@ -389,6 +441,8 @@ export function SupportPage() {
             aria-label="Close create ticket modal"
             onClick={() => {
               if (pending) return;
+              setTicketTitleError(null);
+              setTicketMessageError(null);
               setCreateOpen(false);
             }}
             className="absolute inset-0 bg-black/40"
@@ -397,8 +451,22 @@ export function SupportPage() {
             <h2 className="text-base font-semibold text-slate-900">Create Ticket</h2>
             <form
               className="mt-4 space-y-4"
+              noValidate
               onSubmit={async (e) => {
                 e.preventDefault();
+                setTicketTitleError(null);
+                setTicketMessageError(null);
+                let invalid = false;
+                if (!title.trim()) {
+                  setTicketTitleError("Enter a title.");
+                  invalid = true;
+                }
+                if (!message.trim()) {
+                  setTicketMessageError("Enter a message.");
+                  invalid = true;
+                }
+                if (invalid) return;
+
                 setPending(true);
                 setError(null);
                 try {
@@ -425,13 +493,29 @@ export function SupportPage() {
               }}
             >
               <div>
-                <label className="block text-sm font-medium text-slate-700">Title</label>
+                <label htmlFor="support-ticket-title" className="block text-sm font-medium text-slate-700">
+                  Title
+                </label>
                 <input
-                  required
+                  id="support-ticket-title"
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    setTicketTitleError(null);
+                  }}
+                  aria-invalid={ticketTitleError ? true : undefined}
+                  aria-describedby={ticketTitleError ? "support-ticket-title-error" : undefined}
+                  className={`mt-1 w-full rounded-lg border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 ${
+                    ticketTitleError
+                      ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
+                      : "border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20"
+                  }`}
                 />
+                {ticketTitleError ? (
+                  <p id="support-ticket-title-error" className="mt-1 text-sm text-red-600" role="alert">
+                    {ticketTitleError}
+                  </p>
+                ) : null}
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700">Priority</label>
@@ -457,14 +541,30 @@ export function SupportPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Message</label>
+                <label htmlFor="support-ticket-message" className="block text-sm font-medium text-slate-700">
+                  Message
+                </label>
                 <textarea
-                  required
+                  id="support-ticket-message"
                   rows={5}
                   value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    setTicketMessageError(null);
+                  }}
+                  aria-invalid={ticketMessageError ? true : undefined}
+                  aria-describedby={ticketMessageError ? "support-ticket-message-error" : undefined}
+                  className={`mt-1 w-full rounded-lg border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 ${
+                    ticketMessageError
+                      ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
+                      : "border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20"
+                  }`}
                 />
+                {ticketMessageError ? (
+                  <p id="support-ticket-message-error" className="mt-1 text-sm text-red-600" role="alert">
+                    {ticketMessageError}
+                  </p>
+                ) : null}
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700">Attachment (optional)</label>
@@ -529,7 +629,11 @@ export function SupportPage() {
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setCreateOpen(false)}
+                  onClick={() => {
+                    setTicketTitleError(null);
+                    setTicketMessageError(null);
+                    setCreateOpen(false);
+                  }}
                   disabled={pending}
                   className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700"
                 >

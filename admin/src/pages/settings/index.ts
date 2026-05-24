@@ -1,2 +1,0 @@
-export { StoreSettings } from './StoreSettings'
-

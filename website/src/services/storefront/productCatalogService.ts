@@ -60,10 +60,32 @@ export interface WebsiteReviewsResponse {
   };
 }
 
-export async function getWebsiteProducts(params: { page?: number; limit?: number } = {}) {
+export async function getWebsiteProducts(
+  params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    sort?: string;
+    categorySlug?: string;
+    categorySlugs?: string[];
+  } = {},
+) {
   const page = Math.max(1, params.page ?? 1);
   const limit = Math.max(1, params.limit ?? 24);
-  const url = `${apiBaseUrl}/products?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`;
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  const search = params.search?.trim();
+  if (search) query.set("search", search);
+  if (params.sort?.trim()) query.set("sort", params.sort.trim());
+  const categorySlug = params.categorySlug?.trim();
+  if (categorySlug) query.set("categorySlug", categorySlug);
+  if (params.categorySlugs?.length) {
+    query.set("categorySlugs", params.categorySlugs.map((s) => s.trim()).filter(Boolean).join(","));
+  }
+
+  const url = `${apiBaseUrl}/products?${query.toString()}`;
 
   const res = await fetch(url, {
     headers: { Accept: "application/json" },
@@ -109,6 +131,28 @@ export async function getWebsiteProductById(productId: string) {
   }
   const body = (await res.json()) as { data?: WebsiteProductDetail } & WebsiteProductDetail;
   return (body.data ?? body) as WebsiteProductDetail;
+}
+
+export interface WebsiteHomeReviewItem extends WebsiteReviewItem {
+  product?: {
+    _id?: string;
+    name?: string;
+    slug?: string;
+  } | null;
+}
+
+export async function getRecentPublicReviews(params: { limit?: number } = {}): Promise<{ reviews: WebsiteHomeReviewItem[] }> {
+  const limit = Math.max(1, Math.min(50, params.limit ?? 12));
+  const res = await fetch(`${apiBaseUrl}/reviews/recent?limit=${encodeURIComponent(String(limit))}`, {
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) {
+    throw new Error("Failed to fetch reviews.");
+  }
+  const body = (await res.json()) as { data?: { reviews?: WebsiteHomeReviewItem[] }; reviews?: WebsiteHomeReviewItem[] };
+  const payload = body.data ?? body;
+  const list = Array.isArray(payload.reviews) ? payload.reviews : [];
+  return { reviews: list };
 }
 
 export async function getWebsiteProductReviews(productId: string, params: { page?: number; limit?: number } = {}) {

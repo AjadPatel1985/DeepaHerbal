@@ -17,22 +17,14 @@ import { projectName } from "../constants/branding";
 import { JsonLd } from "../seo/JsonLd";
 import { Seo } from "../seo/Seo";
 import { absoluteUrl } from "../seo/siteUrl";
+import { blogListPreviewText } from "../utils/blogPreview";
+import { validateBlogComment } from "../utils/blogCommentValidation";
+import { formatBlogTagsLine } from "../utils/blogTags";
+import { formatBlogPublishedDate } from "../utils/formatBlogDate";
+import { BlogShare } from "../components/storefront/BlogShare";
 
 const DUMMY_BLOG_IMAGE =
   "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=80";
-
-const DUMMY_BLOG: WebsiteBlogPost = {
-  _id: "blog-detail-dummy",
-  title: "How Does Cold Weather Affect Heart Health",
-  slug: "how-does-cold-weather-affect-heart-health",
-  excerpt: "Winter can increase strain on your heart due to blood vessel tightening and blood pressure fluctuation.",
-  content:
-    "Cold weather can impact heart health by making blood vessels constrict, which increases blood pressure and workload on the heart.\n\nSimple habits can reduce risk:\n- Stay warm with proper layers\n- Avoid sudden overexertion in early morning cold\n- Keep hydrated and eat heart-friendly foods\n- Maintain regular sleep and light activity\n\nIf you have pre-existing cardiac concerns, consult your physician before changing routine.",
-  coverImage: "",
-  coverImageAlt: "",
-  tags: ["Immunity Wellness"],
-  publishedAt: new Date().toISOString(),
-};
 
 function imageUrl(path?: string | null) {
   if (!path?.trim()) return DUMMY_BLOG_IMAGE;
@@ -41,14 +33,6 @@ function imageUrl(path?: string | null) {
   return `${apiOrigin()}/uploads/${s.replace(/^\/+/, "")}`;
 }
 
-function formatDate(value?: string) {
-  if (!value) return "";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString();
-}
-
-/** Rich-text from CMS is stored as HTML; older posts may be plain text. */
 function isLikelyHtml(s: string): boolean {
   const t = s.trim();
   if (!t) return false;
@@ -85,18 +69,28 @@ export function BlogDetailPage() {
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     let active = true;
     const run = async () => {
       setLoading(true);
+      setNotFound(false);
+      setPost(null);
       try {
         const detail = await getWebsiteBlogBySlug(slug);
         if (!active) return;
-        setPost(detail?._id ? detail : DUMMY_BLOG);
+        if (!detail?._id) {
+          setNotFound(true);
+          setPost(null);
+        } else {
+          setPost(detail);
+        }
       } catch {
         if (!active) return;
-        setPost(DUMMY_BLOG);
+        setNotFound(true);
+        setPost(null);
       } finally {
         if (active) setLoading(false);
       }
@@ -118,9 +112,10 @@ export function BlogDetailPage() {
 
   useEffect(() => {
     setCommentText("");
+    setCommentError(null);
   }, [slug]);
 
-  const isLiveBlogPost = Boolean(post && post._id !== DUMMY_BLOG._id);
+  const isLiveBlogPost = Boolean(post?._id);
 
   useEffect(() => {
     if (!slug || !isLiveBlogPost) {
@@ -144,42 +139,44 @@ export function BlogDetailPage() {
     };
   }, [slug, isLiveBlogPost]);
 
-  const postData = post ?? DUMMY_BLOG;
   const relatedPosts = useMemo(
-    () => (related.length > 0 ? related.filter((x) => x.slug !== postData.slug).slice(0, 3) : [DUMMY_BLOG]),
-    [postData.slug, related],
+    () => (post ? related.filter((x) => x.slug !== post.slug).slice(0, 3) : []),
+    [post, related],
   );
 
-  const contentBody = (postData.content ?? "").trim();
-  const contentFallback = (postData.excerpt ?? "").trim() || "No content available.";
-  const contentIsHtml = isLikelyHtml(contentBody);
-
   const blogDescription = useMemo(() => {
-    const ex = (postData.excerpt ?? "").trim();
+    if (!post) return "";
+    const ex = (post.excerpt ?? "").trim();
     if (ex) return ex;
-    const body = (postData.content ?? "").trim();
-    if (isLikelyHtml(body)) return stripTagsLoose(body) || postData.title;
-    return body.slice(0, 300) || postData.title;
-  }, [postData.excerpt, postData.content, postData.title]);
+    const body = (post.content ?? "").trim();
+    if (isLikelyHtml(body)) return stripTagsLoose(body) || post.title;
+    return body.slice(0, 300) || post.title;
+  }, [post]);
 
-  const coverImageAltText = (postData.coverImageAlt ?? "").trim() || postData.title;
+  const shareUrl = useMemo(() => {
+    const postSlug = post?.slug ?? slug;
+    if (typeof window !== "undefined") {
+      return `${window.location.origin}/blogs/${encodeURIComponent(postSlug)}`;
+    }
+    return absoluteUrl(`/blogs/${encodeURIComponent(postSlug)}`);
+  }, [post?.slug, slug]);
 
   const blogJsonLd = useMemo(() => {
-    if (!isLiveBlogPost) return null;
-    const img = imageUrl(postData.coverImage);
+    if (!post || !isLiveBlogPost) return null;
+    const img = imageUrl(post.coverImage);
     const imageAbs = img.startsWith("http") ? img : undefined;
     return {
       "@context": "https://schema.org",
       "@type": "BlogPosting",
-      headline: postData.title,
+      headline: post.title,
       description: blogDescription,
-      datePublished: postData.publishedAt,
+      datePublished: post.publishedAt,
       image: imageAbs,
       author: { "@type": "Organization", name: projectName },
       publisher: { "@type": "Organization", name: projectName },
       mainEntityOfPage: absoluteUrl(`/blogs/${encodeURIComponent(slug)}`),
     };
-  }, [isLiveBlogPost, postData.title, postData.publishedAt, postData.coverImage, blogDescription, slug]);
+  }, [post, isLiveBlogPost, blogDescription, slug]);
 
   if (loading) {
     return (
@@ -192,22 +189,53 @@ export function BlogDetailPage() {
     );
   }
 
+  if (notFound) {
+    return (
+      <div className="mx-auto flex min-h-[50vh] w-full max-w-lg flex-col items-center justify-center px-4 py-16 text-center">
+        <Seo title="Article not found" description="This blog post could not be found." noindex />
+        <h1 className="text-2xl font-semibold text-slate-900">Article not found</h1>
+        <p className="mt-2 text-sm text-slate-600">It may have been removed or the link is incorrect.</p>
+        <Link
+          to="/blogs"
+          className="mt-6 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
+        >
+          Back to blog
+        </Link>
+      </div>
+    );
+  }
+
+  if (!post) {
+    return null;
+  }
+
+  const contentBody = (post.content ?? "").trim();
+  const contentFallback = (post.excerpt ?? "").trim() || "No content available.";
+  const contentIsHtml = isLikelyHtml(contentBody);
+  const coverImageAltText = (post.coverImageAlt ?? "").trim() || post.title;
+
   const loginReturnPath = location.pathname || `/blogs/${encodeURIComponent(slug)}`;
 
   const onSubmitComment = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!slug || !isLiveBlogPost) return;
-    const text = commentText.trim();
-    if (!text) {
-      toast.error("Write a comment first.");
+    setCommentError(null);
+    const validation = validateBlogComment(commentText);
+    if (!validation.ok) {
+      setCommentError(validation.message);
       return;
     }
     setCommentSubmitting(true);
     try {
-      const created = await createBlogComment(slug, text);
-      setComments((prev) => [created, ...prev]);
+      const created = await createBlogComment(slug, validation.text);
+      if (created.status === "approved") {
+        setComments((prev) => [created, ...prev]);
+        toast.success("Comment posted.");
+      } else {
+        toast.success("Comment submitted for review. It will appear after approval.");
+      }
       setCommentText("");
-      toast.success("Comment posted.");
+      setCommentError(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not post comment.");
     } finally {
@@ -218,34 +246,44 @@ export function BlogDetailPage() {
   return (
     <>
       <Seo
-        title={postData.title}
+        title={post.title}
         description={blogDescription}
         ogType="article"
-        ogImage={imageUrl(postData.coverImage)}
+        ogImage={imageUrl(post.coverImage)}
         noindex={!isLiveBlogPost}
       />
       {blogJsonLd ? <JsonLd data={blogJsonLd} /> : null}
     <div className="min-w-0 bg-[#faf9f6]">
-      <section className="mx-auto w-full max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+      <section className="mx-auto w-full min-w-0 max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
         <div className="mb-4 text-xs text-slate-500">
-          <Link to="/blogs" className="hover:text-emerald-700">Blog</Link> / {postData.title}
+          <Link to="/blogs" className="hover:text-emerald-700">Blog</Link> / {post.title}
         </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <article className="rounded-xl border border-slate-200 bg-white p-5">
-            <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl">{postData.title}</h1>
-            <p className="mt-2 text-xs uppercase tracking-wide text-emerald-700">
-              {postData.tags?.[0] || "Wellness"} <span className="mx-2 text-slate-300">|</span> {formatDate(postData.publishedAt)}
+            <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl">{post.title}</h1>
+            <p className="mt-2 flex min-w-0 flex-nowrap items-center gap-x-2 text-xs uppercase tracking-wide text-emerald-700">
+              <span className="min-w-0 truncate">{formatBlogTagsLine(post.tags)}</span>
+              <span className="shrink-0 font-normal text-slate-300" aria-hidden>
+                |
+              </span>
+              <time
+                className="shrink-0 font-medium normal-case tracking-normal text-slate-500"
+                dateTime={post.publishedAt}
+              >
+                {formatBlogPublishedDate(post.publishedAt)}
+              </time>
             </p>
+            <BlogShare title={post.title} shareUrl={shareUrl} />
             <div className="mt-4 overflow-hidden rounded-xl bg-slate-100">
               <img
-                src={imageUrl(postData.coverImage)}
+                src={imageUrl(post.coverImage)}
                 alt={coverImageAltText}
                 className="h-full max-h-[460px] w-full object-cover"
               />
             </div>
             {contentIsHtml ? (
               <div
-                className="blog-detail-content mt-6 max-w-none min-w-0 text-sm leading-7 text-slate-700"
+                className="blog-detail-content mt-6 max-w-none min-w-0 overflow-x-auto text-sm leading-7 text-slate-700"
                 // eslint-disable-next-line react/no-danger -- HTML authored in admin CMS
                 dangerouslySetInnerHTML={{ __html: contentBody }}
               />
@@ -285,19 +323,36 @@ export function BlogDetailPage() {
                   {!ready ? (
                     <p className="text-sm text-slate-500">Checking sign-in…</p>
                   ) : user ? (
-                    <form onSubmit={(ev) => void onSubmitComment(ev)} className="space-y-3">
+                    <form noValidate onSubmit={(ev) => void onSubmitComment(ev)} className="space-y-3">
                       <label htmlFor="blog-comment-body" className="block text-sm font-medium text-slate-700">
                         Add a comment
                       </label>
                       <textarea
                         id="blog-comment-body"
                         value={commentText}
-                        onChange={(e) => setCommentText(e.target.value)}
+                        onChange={(e) => {
+                          setCommentText(e.target.value);
+                          setCommentError(null);
+                        }}
                         rows={4}
                         maxLength={2000}
                         placeholder="Share your thoughts…"
-                        className="min-h-0 w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        aria-invalid={commentError ? true : undefined}
+                        aria-describedby={commentError ? "blog-comment-hint blog-comment-error" : "blog-comment-hint"}
+                        className={`min-h-0 w-full min-w-0 rounded-lg border px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${
+                          commentError
+                            ? "border-red-300 focus:border-red-500 focus:ring-red-500/25"
+                            : "border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20"
+                        }`}
                       />
+                      <p id="blog-comment-hint" className="text-xs text-slate-500">
+                        No links or HTML. Be respectful — inappropriate language is not allowed.
+                      </p>
+                      {commentError ? (
+                        <p id="blog-comment-error" className="text-sm text-red-600" role="alert">
+                          {commentError}
+                        </p>
+                      ) : null}
                       <div className="flex flex-wrap items-center gap-3">
                         <button
                           type="submit"
@@ -353,6 +408,7 @@ export function BlogDetailPage() {
                     />
                     <div className="min-w-0">
                       <p className="line-clamp-2 text-sm font-medium text-slate-900">{item.title}</p>
+                      <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-600">{blogListPreviewText(item, 120)}</p>
                       <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
                         Continue <ArrowRight className="h-3 w-3" />
                       </span>

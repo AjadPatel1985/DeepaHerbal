@@ -79,7 +79,7 @@ export function DataTable<T extends Record<string, unknown>>({
   }
 
   return (
-    <div className={cn('space-y-4', className)}>
+    <div className={cn('min-w-0 space-y-4', className)}>
       {showSearch && (
         <div className="flex flex-col sm:flex-row gap-4 justify-between">
           <div className="w-full sm:max-w-xs">
@@ -96,7 +96,7 @@ export function DataTable<T extends Record<string, unknown>>({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-[22px] border border-border bg-rectangle">
+      <div className="min-w-0 overflow-x-auto rounded-[22px] border border-border bg-rectangle">
         <table className="min-w-full divide-y divide-border">
           <thead>
             <tr>

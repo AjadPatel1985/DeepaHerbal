@@ -1,84 +1,103 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { apiOrigin } from "../config/api";
 import { getWebsiteBlogs, type WebsiteBlogPost } from "../services/storefront/blogService";
+import { blogListPreviewText } from "../utils/blogPreview";
+import { formatBlogTagsLine } from "../utils/blogTags";
+import { formatBlogPublishedDate } from "../utils/formatBlogDate";
 import { Seo } from "../seo/Seo";
 
-const DUMMY_BLOG_IMAGE =
+const PAGE_SIZE = 10;
+
+const FALLBACK_COVER_IMAGE =
   "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=1200&q=80";
 
-const DUMMY_POSTS: WebsiteBlogPost[] = [
-  {
-    _id: "blog-d-1",
-    title: "How Does Cold Weather Affect Heart Health",
-    slug: "how-does-cold-weather-affect-heart-health",
-    excerpt: "Winter can increase strain on the cardiovascular system. Learn simple ways to stay safe.",
-    coverImage: "",
-    tags: ["Immunity Wellness"],
-    publishedAt: new Date().toISOString(),
-  },
-  {
-    _id: "blog-d-2",
-    title: "B12 Options For Vegetarians: Foods to Boost Vitamin B12 Naturally",
-    slug: "b12-options-for-vegetarians",
-    excerpt: "Natural vegetarian sources and practical tips to improve your vitamin B12 intake.",
-    coverImage: "",
-    tags: ["Daily Wellness"],
-    publishedAt: new Date().toISOString(),
-  },
-  {
-    _id: "blog-d-3",
-    title: "Natural Ayurvedic Remedies for Throat Infection Relief",
-    slug: "natural-ayurvedic-remedies-for-throat-infection",
-    excerpt: "Herbal ways to soothe throat discomfort and support recovery naturally.",
-    coverImage: "",
-    tags: ["Immunity Wellness"],
-    publishedAt: new Date().toISOString(),
-  },
-];
-
 function imageUrl(path?: string | null) {
-  if (!path?.trim()) return DUMMY_BLOG_IMAGE;
+  if (!path?.trim()) return FALLBACK_COVER_IMAGE;
   const s = path.trim();
   if (s.startsWith("http://") || s.startsWith("https://") || s.startsWith("data:")) return s;
   return `${apiOrigin()}/uploads/${s.replace(/^\/+/, "")}`;
 }
 
-function formatDate(value?: string) {
-  if (!value) return "";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString();
-}
-
 export function BlogsPage() {
-  const [loading, setLoading] = useState(true);
   const [posts, setPosts] = useState<WebsiteBlogPost[]>([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await getWebsiteBlogs({ page, limit: 9, search });
-      setPosts(res.posts);
-      setTotalPages(res.pagination.totalPages);
-    } catch {
-      setPosts([]);
-      setTotalPages(1);
-    } finally {
-      setLoading(false);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const fetchGenRef = useRef(0);
+
+  const hasMore = page < totalPages;
+
+  const fetchBlogs = useCallback(async (pageNum: number, append: boolean, searchQuery: string) => {
+    const gen = ++fetchGenRef.current;
+    if (append) setLoadingMore(true);
+    else {
+      setLoading(true);
+      setLoadError(null);
     }
-  }, [page, search]);
+
+    try {
+      const res = await getWebsiteBlogs({ page: pageNum, limit: PAGE_SIZE, search: searchQuery });
+      if (gen !== fetchGenRef.current) return;
+
+      setTotalPages(res.pagination.totalPages);
+      setPage(pageNum);
+      setPosts((prev) => {
+        if (!append) return res.posts;
+        const seen = new Set(prev.map((p) => p._id));
+        const next = res.posts.filter((p) => !seen.has(p._id));
+        return [...prev, ...next];
+      });
+    } catch {
+      if (gen !== fetchGenRef.current) return;
+      if (!append) {
+        setPosts([]);
+        setTotalPages(1);
+        setPage(1);
+      }
+      setLoadError(append ? "Could not load more posts." : "Failed to load blogs.");
+    } finally {
+      if (gen !== fetchGenRef.current) return;
+      if (append) setLoadingMore(false);
+      else setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    setPosts([]);
+    setPage(1);
+    setTotalPages(1);
+    void fetchBlogs(1, false, search);
+  }, [search, fetchBlogs]);
 
-  const visiblePosts = useMemo(() => (posts.length > 0 ? posts : DUMMY_POSTS), [posts]);
+  const loadMore = useCallback(() => {
+    if (loading || loadingMore || !hasMore) return;
+    void fetchBlogs(page + 1, true, search);
+  }, [loading, loadingMore, hasMore, page, search, fetchBlogs]);
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) loadMore();
+      },
+      { root: null, rootMargin: "240px 0px", threshold: 0 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loadMore, hasMore, posts.length]);
+
+  const showInitialEmpty = !loading && posts.length === 0;
 
   return (
     <div className="min-w-0 bg-[#faf9f6]">
@@ -86,83 +105,112 @@ export function BlogsPage() {
         title="Blog"
         description="Health, wellness, and Ayurvedic tips from DeepaHerbal—articles on nutrition, immunity, and everyday care."
       />
-      <section className="mx-auto w-full max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
-        <div className="mb-5 flex min-w-0 flex-wrap items-end justify-between gap-3">
+      <section className="mx-auto w-full min-w-0 max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+        <div className="mb-6 flex min-w-0 flex-col gap-4 sm:mb-8 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl">Blog</h1>
-            <p className="mt-1 text-sm text-slate-600">Latest health and ayurvedic wellness insights.</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Blog</h1>
+            <p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-600">
+              Latest health and ayurvedic wellness insights.
+            </p>
           </div>
-          <div className="flex min-w-0 flex-wrap gap-2">
+          <div className="relative w-full min-w-0 sm:max-w-sm sm:flex-1 sm:basis-72">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              aria-hidden
+            />
             <input
+              type="search"
               value={search}
-              onChange={(e) => {
-                setPage(1);
-                setSearch(e.target.value);
-              }}
+              onChange={(e) => setSearch(e.target.value)}
               placeholder="Search blogs..."
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none ring-emerald-200 focus:ring sm:w-64"
+              className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/25"
             />
           </div>
         </div>
 
-        {loading ? (
-          <div className="py-12 text-center text-sm text-slate-500">Loading blogs...</div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {visiblePosts.map((post) => (
-              <article key={post._id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <Link to={`/blogs/${encodeURIComponent(post.slug)}`} className="block">
-                  <div className="aspect-[16/10] overflow-hidden bg-slate-100">
-                    <img
-                      src={imageUrl(post.coverImage)}
-                      alt={(post.coverImageAlt ?? "").trim() || post.title}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                  </div>
-                  <div className="p-4">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">
-                      {post.tags?.[0] || "Wellness"} <span className="mx-2 text-slate-300">|</span> {formatDate(post.publishedAt)}
-                    </p>
-                    <h2 className="mt-1 line-clamp-2 text-lg font-medium text-slate-900">{post.title}</h2>
-                    <p className="mt-2 line-clamp-2 text-sm text-slate-600">{post.excerpt || "Continue reading for detailed insights."}</p>
-                    <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-emerald-700">
-                      Continue Reading <ArrowRight className="h-4 w-4" />
-                    </span>
-                  </div>
-                </Link>
-              </article>
-            ))}
-          </div>
-        )}
-
-        {posts.length === 0 ? <p className="mt-6 text-center text-xs text-slate-500">Showing dummy posts (API returned empty).</p> : null}
-
-        {posts.length > 0 && totalPages > 1 ? (
-          <div className="mt-8 flex min-w-0 flex-wrap items-center justify-center gap-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 disabled:opacity-50"
-            >
-              Prev
-            </button>
-            <span className="px-2 text-xs text-slate-500 sm:text-sm">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 disabled:opacity-50"
-            >
-              Next
-            </button>
-          </div>
+        {loadError && !loading ? (
+          <p className="mb-4 text-center text-sm text-red-600" role="alert">
+            {loadError}
+          </p>
         ) : null}
+
+        {loading && posts.length === 0 ? (
+          <div className="py-12 text-center text-sm text-slate-500">Loading blogs...</div>
+        ) : showInitialEmpty ? (
+          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center shadow-sm">
+            <p className="text-base font-medium text-slate-800">
+              {search.trim() ? "No posts match your search." : "No articles published yet."}
+            </p>
+            <p className="mt-2 text-sm text-slate-600">
+              {search.trim()
+                ? "Try different keywords or clear the search box."
+                : "Check back soon for wellness tips and updates."}
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 xl:grid-cols-3">
+              {posts.map((post) => {
+                const preview = blogListPreviewText(post);
+                return (
+                  <article
+                    key={post._id}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-shadow hover:border-emerald-200/80 hover:shadow-md"
+                  >
+                    <Link
+                      to={`/blogs/${encodeURIComponent(post.slug)}`}
+                      className="flex min-h-0 flex-1 flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 focus-visible:ring-offset-2"
+                    >
+                      <div className="aspect-[16/10] shrink-0 overflow-hidden bg-slate-100">
+                        <img
+                          src={imageUrl(post.coverImage)}
+                          alt={(post.coverImageAlt ?? "").trim() || post.title}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-5">
+                        <p className="flex min-w-0 flex-nowrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                          <span className="min-w-0 truncate">{formatBlogTagsLine(post.tags)}</span>
+                          <span className="shrink-0 font-normal text-slate-300" aria-hidden>
+                            |
+                          </span>
+                          <time
+                            className="shrink-0 font-medium normal-case tracking-normal text-slate-500"
+                            dateTime={post.publishedAt}
+                          >
+                            {formatBlogPublishedDate(post.publishedAt)}
+                          </time>
+                        </p>
+                        <h2 className="mt-2 line-clamp-2 text-lg font-semibold leading-snug text-slate-900">
+                          {post.title}
+                        </h2>
+                        <p className="mt-2 min-h-[3.75rem] line-clamp-3 text-sm leading-relaxed text-slate-600">
+                          {preview}
+                        </p>
+                        <span className="mt-4 inline-flex items-center gap-1.5 self-start rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-800 transition group-hover:border-emerald-300 group-hover:bg-emerald-100/90">
+                          Continue reading
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                        </span>
+                      </div>
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div ref={loadMoreRef} className="mt-8 flex min-h-[3rem] items-center justify-center" aria-live="polite">
+              {loadingMore ? (
+                <p className="text-sm text-slate-500">Loading more articles…</p>
+              ) : hasMore ? (
+                <p className="text-xs text-slate-400">Scroll for more</p>
+              ) : posts.length > PAGE_SIZE ? (
+                <p className="text-xs text-slate-500">You&apos;ve seen all articles.</p>
+              ) : null}
+            </div>
+          </>
+        )}
       </section>
     </div>
   );
 }
-

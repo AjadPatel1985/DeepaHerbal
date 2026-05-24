@@ -97,9 +97,9 @@ export const SiteFooter = () => {
       ) : null}
 
       {/* Main links — mobile: stacked; sm–md: 2–3 cols; xl: single row */}
-      <section className="border-t border-emerald-100 bg-emerald-50/90 py-8 sm:py-10 lg:py-12">
+      <section className="border-t border-emerald-100 bg-emerald-50/90 py-8 sm:py-9 lg:py-10">
         <div className="mx-auto w-full min-w-0 max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid w-full min-w-0 grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 xl:gap-y-8">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-x-4 gap-y-7 sm:grid-cols-2 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-5 lg:gap-x-5 lg:gap-y-6 xl:gap-x-6">
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-slate-900">About Us</h3>
               <ul className="mt-3 space-y-2">

@@ -1,4 +1,5 @@
 import { apiBaseUrl } from "../../config/api";
+import { resolveProductImageUrl } from "../../utils/resolveProductImageUrl";
 import { getToken } from "./authService";
 import {
   clearGuestCartMergePending,
@@ -50,7 +51,7 @@ function toSyncedCart(data: CartApiPayload): SyncedCart {
       id: String(x.product),
       slug: String(x.product),
       name: x.title,
-      image: x.image || "",
+      image: resolveProductImageUrl(x.image),
       price: Number(x.unitPrice || 0),
       quantity: Number(x.quantity || 0),
       mrp: null,

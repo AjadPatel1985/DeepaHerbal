@@ -38,7 +38,7 @@ export function CartDrawer() {
   return (
     <div className="fixed inset-0 z-50">
       <button type="button" className="absolute inset-0 bg-black/40" onClick={closeCart} aria-label="Close cart" />
-      <aside className="absolute right-0 top-0 flex h-full w-full max-w-md min-w-0 flex-col bg-white shadow-xl">
+      <aside className="absolute right-0 top-0 flex h-full max-h-dvh w-full max-w-md min-w-0 flex-col border-l border-slate-100 bg-white pb-[env(safe-area-inset-bottom,0px)] shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <h2 className="inline-flex items-center gap-2 text-base font-semibold text-slate-900">
             <ShoppingBag className="h-5 w-5" /> Shopping Bag ({items.length})

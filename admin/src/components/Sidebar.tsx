@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { cn } from '@/utils/cn'
 import logoSvg from '@/assets/logo.svg?url'
@@ -7,16 +8,18 @@ const navItems = [
   { path: '/users', label: 'Users', icon: 'users' },
   { path: '/categories', label: 'Categories', icon: 'categories' },
   { path: '/products', label: 'Products', icon: 'products' },
+  { path: '/product-reviews', label: 'Product reviews', icon: 'products' },
   { path: '/blogs', label: 'Blogs', icon: 'blogs' },
+  { path: '/hero-slides', label: 'Hero banners', icon: 'hero' },
   { path: '/orders', label: 'Orders', icon: 'orders' },
   { path: '/coupons', label: 'Coupons', icon: 'coupon' },
   { path: '/inventory', label: 'Inventory', icon: 'inventory' },
   { path: '/returns', label: 'Returns', icon: 'returns' },
   { path: '/contacts', label: 'Contacts', icon: 'contacts' },
   { path: '/subscriptions', label: 'Subscriptions', icon: 'subscriptions' },
+  { path: '/notifications', label: 'Notifications', icon: 'bell' },
   { path: '/support/tickets', label: 'Support Tickets', icon: 'ticket' },
   { path: '/audit-logs', label: 'Audit Logs', icon: 'audit' },
-  { path: '/settings', label: 'Settings', icon: 'settings' },
 ] as const
 
 const iconMap: Record<string, React.ReactNode> = {
@@ -47,6 +50,11 @@ const iconMap: Record<string, React.ReactNode> = {
   blogs: (
     <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
       <path d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h9a2 2 0 002-2V8l-4-5H4zm2 3h4v1H6V6zm0 3h8v1H6V9zm0 3h8v1H6v-1z" />
+    </svg>
+  ),
+  hero: (
+    <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
+      <path d="M4 5a2 2 0 012-2h8a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm2 0v10h8V5H6zm2 2h4v6H8V7z" />
     </svg>
   ),
   orders: (
@@ -82,6 +90,11 @@ const iconMap: Record<string, React.ReactNode> = {
       <path d="M2.94 5.5A2 2 0 014.8 4h10.4a2 2 0 011.86 1.5L10 9.9 2.94 5.5zM2.8 7.74V14a2 2 0 002 2h10.4a2 2 0 002-2V7.74l-6.67 4.17a1 1 0 01-1.06 0L2.8 7.74z" />
     </svg>
   ),
+  bell: (
+    <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
+      <path d="M2.94 6.5A2 2 0 014.8 5h10.4a2 2 0 011.86 1.5L10 11 2.94 6.5zM2 8.2V15a2 2 0 002 2h12a2 2 0 002-2V8.2l-7 4.38a1 1 0 01-1 0L2 8.2z" />
+    </svg>
+  ),
   coupon: (
     <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
       <path d="M3 6a2 2 0 012-2h10a2 2 0 012 2v2a1 1 0 010 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a1 1 0 010-2V6zm6-1a1 1 0 00-1 1v8a1 1 0 102 0V6a1 1 0 00-1-1z" />
@@ -102,16 +115,6 @@ const iconMap: Record<string, React.ReactNode> = {
       <path d="M10 2a8 8 0 100 16 8 8 0 000-16zm1 4a1 1 0 10-2 0v5a1 1 0 00.293.707l3 3a1 1 0 001.414-1.414L11 10.586V6z" />
     </svg>
   ),
-  roles: (
-    <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
-      <path d="M10 2a4 4 0 110 8 4 4 0 010-8zM2 16a8 8 0 1116 0v1H2v-1z" />
-    </svg>
-  ),
-  settings: (
-    <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
-      <path d="M11.983 1.58a1 1 0 00-1.966 0l-.23 1.15a6.99 6.99 0 00-1.58.654L7.2 2.64a1 1 0 00-1.414 1.414l.744 1.007a6.99 6.99 0 00-.654 1.58l-1.15.23a1 1 0 000 1.966l1.15.23c.14.56.36 1.088.654 1.58l-.744 1.007A1 1 0 107.2 17.36l1.007-.744c.492.294 1.02.514 1.58.654l.23 1.15a1 1 0 001.966 0l.23-1.15a6.99 6.99 0 001.58-.654l1.007.744a1 1 0 001.414-1.414l-.744-1.007c.294-.492.514-1.02.654-1.58l1.15-.23a1 1 0 000-1.966l-1.15-.23a6.99 6.99 0 00-.654-1.58l.744-1.007A1 1 0 0014.787 2.64l-1.007.744a6.99 6.99 0 00-1.58-.654l-.23-1.15zM10 7a3 3 0 100 6 3 3 0 000-6z" />
-    </svg>
-  ),
 }
 
 interface SidebarProps {
@@ -120,16 +123,27 @@ interface SidebarProps {
 }
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
+  const [isLg, setIsLg] = useState(false)
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const apply = () => setIsLg(mq.matches)
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [])
+
   return (
     <>
       <aside
         className={cn(
           'fixed top-0 left-0 z-50 h-full w-[280px] max-w-[85vw] sm:max-w-[280px] bg-white border-r border-border flex flex-col transition-[transform] duration-300 ease-out shrink-0',
           'lg:translate-x-0 lg:static lg:z-auto lg:max-w-none',
-          isOpen ? 'translate-x-0 shadow-xl lg:shadow-none' : '-translate-x-full'
+          isOpen ? 'translate-x-0 shadow-xl lg:shadow-none' : '-translate-x-full',
+          !isOpen && 'pointer-events-none lg:pointer-events-auto',
         )}
         aria-label="Main navigation"
-        aria-hidden={!isOpen}
+        aria-hidden={isLg ? false : !isOpen}
       >
         <div className="relative flex items-center justify-center p-6 shrink-0">
           <img

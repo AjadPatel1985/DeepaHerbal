@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BadgeCheck, Calendar, CreditCard, MapPin, Package, Truck, X } from "lucide-react";
+import { BadgeCheck, Calendar, CreditCard, MapPin, Package, Search, Truck, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import {
@@ -43,6 +43,14 @@ function matchesStatusFilter(order: OrderDto, filter: StatusFilter): boolean {
   if (filter === "cancelled") return s === "cancelled";
   if (filter === "active") return s !== "delivered" && s !== "cancelled";
   return true;
+}
+
+function matchesOrderIdSearch(order: OrderDto, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  const num = String(order.orderNumber || "").toLowerCase();
+  const id = String(order._id || "").toLowerCase();
+  return num.includes(q) || id.includes(q);
 }
 
 function formatDate(value?: string): string {
@@ -100,9 +108,17 @@ function orderDetailStatusPillClass(status?: string): string {
 
 function paymentDetailPillClass(status?: string): string {
   const s = String(status || "").trim().toLowerCase();
-  if (s === "paid") return "bg-emerald-100 text-emerald-900 ring-emerald-200/80";
-  if (s === "failed" || s === "refunded") return "bg-amber-50 text-amber-900 ring-amber-200/70";
+  if (s === "paid") return "bg-teal-100 text-teal-900 ring-teal-200/80";
+  if (s === "failed") return "bg-rose-50 text-rose-800 ring-rose-200/70";
+  if (s === "refunded") return "bg-amber-50 text-amber-900 ring-amber-200/70";
+  if (s === "pending" || s === "unpaid") return "bg-sky-50 text-sky-900 ring-sky-200/80";
   return "bg-slate-100 text-slate-700 ring-slate-200/80";
+}
+
+function formatStatusLabel(status?: string): string {
+  const raw = String(status || "").trim();
+  if (!raw) return "—";
+  return raw.replace(/_/g, " ");
 }
 
 function Stars({ value }: { value: number }) {
@@ -137,6 +153,14 @@ const STATUS_CHIPS: { id: StatusFilter; label: string }[] = [
   { id: "cancelled", label: "Cancelled" },
 ];
 
+/** Order card action buttons — primary / secondary / tertiary hierarchy */
+const orderCardBtnPrimary =
+  "inline-flex min-h-[2.25rem] items-center justify-center rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-900/15 transition hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 active:scale-[0.98] sm:min-h-[2.5rem] sm:text-sm";
+const orderCardBtnSecondary =
+  "inline-flex min-h-[2.25rem] items-center justify-center rounded-lg border border-emerald-200 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-900 shadow-sm shadow-emerald-900/5 transition hover:border-emerald-300 hover:bg-emerald-50/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/35 focus-visible:ring-offset-2 active:scale-[0.98] sm:min-h-[2.5rem] sm:text-sm";
+const orderCardBtnTertiary =
+  "inline-flex min-h-[2.25rem] items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/35 focus-visible:ring-offset-2 active:scale-[0.98] sm:min-h-[2.5rem] sm:text-sm";
+
 export function OrdersPage() {
   const skipScrollOnMount = useRef(true);
   const [orders, setOrders] = useState<OrderDto[]>([]);
@@ -145,6 +169,7 @@ export function OrdersPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [orderSearch, setOrderSearch] = useState("");
 
   const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -175,8 +200,11 @@ export function OrdersPage() {
   const [returnError, setReturnError] = useState<string | null>(null);
 
   const filteredOrders = useMemo(
-    () => orders.filter((o) => matchesStatusFilter(o, statusFilter)),
-    [orders, statusFilter],
+    () =>
+      orders.filter(
+        (o) => matchesStatusFilter(o, statusFilter) && matchesOrderIdSearch(o, orderSearch),
+      ),
+    [orders, statusFilter, orderSearch],
   );
 
   const headerOrderPreview = useMemo(
@@ -267,56 +295,78 @@ export function OrdersPage() {
   }, [returnModal, returnProductId]);
 
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
       <Seo
         title="My orders"
         description="View order history, track shipments, and manage returns on DeepaHerbal."
         noindex
       />
-      <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold text-slate-900">My Orders</h1>
-          <p className="mt-1 text-sm text-slate-600">Track your placed orders and statuses.</p>
+          <h1 className="truncate text-xl font-semibold text-slate-900 sm:text-2xl">My Orders</h1>
+          <p className="text-xs text-slate-600 sm:text-sm">Track your placed orders and statuses.</p>
         </div>
       </div>
 
-      <div className="mt-4 flex min-w-0 flex-wrap gap-2">
-        {STATUS_CHIPS.map((chip) => (
-          <button
-            key={chip.id}
-            type="button"
-            onClick={() => setStatusFilter(chip.id)}
-            className={`rounded-full border px-3 py-1.5 text-xs font-medium sm:text-sm ${
-              statusFilter === chip.id
-                ? "border-emerald-600 bg-emerald-50 text-emerald-900"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            {chip.label}
-          </button>
-        ))}
+      <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          {STATUS_CHIPS.map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              onClick={() => setStatusFilter(chip.id)}
+              className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
+                statusFilter === chip.id
+                  ? "border-emerald-600 bg-emerald-50 text-emerald-900"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+        <div className="relative min-w-0 flex-1 basis-[10rem] sm:max-w-[200px] sm:flex-none sm:basis-auto">
+          <label htmlFor="orders-search" className="sr-only">
+            Search orders by order number or ID
+          </label>
+          <Search
+            className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+            aria-hidden
+          />
+          <input
+            id="orders-search"
+            type="search"
+            autoComplete="off"
+            value={orderSearch}
+            onChange={(e) => setOrderSearch(e.target.value)}
+            placeholder="Order no. or ID"
+            className="w-full min-w-0 rounded-md border border-slate-200 bg-white py-1.5 pl-7 pr-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/30"
+          />
+        </div>
       </div>
 
       {error ? (
-        <div className="mt-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>
+        <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>
       ) : null}
 
       {loading ? (
-        <div className="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-8 text-sm text-slate-600">Loading orders...</div>
+        <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-8 text-sm text-slate-600">Loading orders...</div>
       ) : null}
 
       {!loading && orders.length === 0 ? (
-        <div className="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-8 text-sm text-slate-600">No orders found yet.</div>
+        <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-8 text-sm text-slate-600">No orders found yet.</div>
       ) : null}
 
       {!loading && orders.length > 0 && filteredOrders.length === 0 ? (
-        <div className="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-8 text-sm text-slate-600">
-          No orders match this filter on this page.
+        <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-8 text-sm text-slate-600">
+          {orderSearch.trim()
+            ? "No orders match your search and filters on this page. Try another page or clear the search."
+            : "No orders match this filter on this page."}
         </div>
       ) : null}
 
       {!loading && filteredOrders.length > 0 ? (
-        <div className="mt-5 space-y-4">
+        <div className="mt-4 space-y-4">
           {filteredOrders.map((order) => (
             <article key={order._id} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
               <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
@@ -325,22 +375,26 @@ export function OrdersPage() {
                   <p className="text-xs text-slate-500">{formatDate(order.createdAt)}</p>
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">Payment: {order.paymentStatus}</span>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800">Order: {order.orderStatus}</span>
+                  <span
+                    className={`inline-flex rounded-full px-2.5 py-1 font-medium capitalize ring-1 ring-inset ${paymentDetailPillClass(order.paymentStatus)}`}
+                  >
+                    Payment: {formatStatusLabel(order.paymentStatus)}
+                  </span>
+                  <span
+                    className={`inline-flex rounded-full px-2.5 py-1 font-medium capitalize ring-1 ring-inset ${orderDetailStatusPillClass(order.orderStatus)}`}
+                  >
+                    Order: {formatStatusLabel(order.orderStatus)}
+                  </span>
                 </div>
               </div>
 
-              <div className="mt-3 flex min-w-0 flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDetailOrderId(order._id)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 sm:text-sm"
-                >
+              <div className="mt-2.5 flex min-w-0 flex-wrap gap-2">
+                <button type="button" onClick={() => setDetailOrderId(order._id)} className={orderCardBtnPrimary}>
                   View details
                 </button>
                 <Link
                   to={`/contact?order=${encodeURIComponent(order.orderNumber)}`}
-                  className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 sm:text-sm"
+                  className={orderCardBtnSecondary}
                 >
                   Help with order
                 </Link>
@@ -355,7 +409,7 @@ export function OrdersPage() {
                         lines: order.items || [],
                       })
                     }
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 sm:text-sm"
+                    className={orderCardBtnTertiary}
                   >
                     Request return
                   </button>
@@ -624,7 +678,7 @@ export function OrdersPage() {
                           <span
                             className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ring-inset ${paymentDetailPillClass(detailData.paymentStatus)}`}
                           >
-                            {detailData.paymentStatus || "—"}
+                            {formatStatusLabel(detailData.paymentStatus)}
                           </span>
                         </p>
                       </div>
@@ -637,7 +691,7 @@ export function OrdersPage() {
                           <span
                             className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ring-inset ${orderDetailStatusPillClass(detailData.orderStatus)}`}
                           >
-                            {detailData.orderStatus || "—"}
+                            {formatStatusLabel(detailData.orderStatus)}
                           </span>
                         </p>
                       </div>

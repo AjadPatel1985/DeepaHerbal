@@ -7,6 +7,7 @@ export interface WebsiteBlogPost {
   slug: string;
   excerpt?: string;
   content?: string;
+  metaDescription?: string;
   coverImage?: string | null;
   coverImageAlt?: string | null;
   tags?: string[];
@@ -57,6 +58,7 @@ export type BlogCommentPublic = {
   authorName: string;
   body: string;
   createdAt?: string;
+  status?: string;
 };
 
 export type BlogCommentsResponse = {

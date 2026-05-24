@@ -3,7 +3,37 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 
 import { submitContact } from "../services/storefront/contactService";
+import { extractIndian10Digits, isValidIndianPhone } from "../utils/indianPhone";
+import { fullNameValidationMessage, isValidFullName, normalizeFullName } from "../utils/nameValidation";
+import { isValidEmailShape } from "../utils/formValidation";
 import { Seo } from "../seo/Seo";
+
+type ContactFieldErrors = {
+  name?: string;
+  email?: string;
+  phone?: string;
+  subject?: string;
+  message?: string;
+};
+
+function validateContact(
+  name: string,
+  email: string,
+  phone: string,
+  subject: string,
+  message: string,
+): ContactFieldErrors {
+  const out: ContactFieldErrors = {};
+  if (!isValidFullName(name)) out.name = fullNameValidationMessage("Name");
+  const em = email.trim();
+  if (!em) out.email = "Enter your email.";
+  else if (!isValidEmailShape(em)) out.email = "Enter a valid email address.";
+  const digits = extractIndian10Digits(phone);
+  if (phone.trim() && !isValidIndianPhone(digits)) out.phone = "Phone number must be exactly 10 digits.";
+  if (!subject.trim()) out.subject = "Enter a subject.";
+  if (!message.trim()) out.message = "Enter a message.";
+  return out;
+}
 
 export const Contact = () => {
   const [searchParams] = useSearchParams();
@@ -14,6 +44,7 @@ export const Contact = () => {
   const [message, setMessage] = useState("");
 
   const [pending, setPending] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
 
   /** Prefill from `/contact?order=PH-…` or `?subject=&message=` (e.g. Help with order). */
   useEffect(() => {
@@ -28,9 +59,22 @@ export const Contact = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFieldErrors({});
+    const next = validateContact(name, email, phone, subject, message);
+    if (Object.keys(next).length > 0) {
+      setFieldErrors(next);
+      return;
+    }
+
     setPending(true);
     try {
-      await submitContact({ name, email, phone, subject, message });
+      await submitContact({
+        name: normalizeFullName(name),
+        email: email.trim(),
+        phone: phone.trim() ? extractIndian10Digits(phone) : "",
+        subject: subject.trim(),
+        message: message.trim(),
+      });
       toast.success("Thank you — your message was sent. We'll get back to you soon.");
       setName("");
       setEmail("");
@@ -44,8 +88,13 @@ export const Contact = () => {
     }
   };
 
+  const inputBorder = (key: keyof ContactFieldErrors) =>
+    fieldErrors[key]
+      ? "border-red-300 focus:border-red-500 focus:ring-red-500/20"
+      : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20";
+
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
       <Seo
         title="Contact us"
         description="Reach the DeepaHerbal team for product questions, order help, or partnerships. We respond as soon as we can."
@@ -55,7 +104,7 @@ export const Contact = () => {
         <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
           <h2 className="text-xl font-semibold text-slate-900">Questions? Send us an email</h2>
 
-          <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-4">
+          <form noValidate onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="min-w-0 sm:col-span-2">
                 <label htmlFor="support-name" className="block text-sm font-medium text-slate-700">
@@ -66,11 +115,20 @@ export const Contact = () => {
                   name="name"
                   type="text"
                   autoComplete="name"
-                  required
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setFieldErrors((p) => ({ ...p, name: undefined }));
+                  }}
+                  aria-invalid={fieldErrors.name ? true : undefined}
+                  aria-describedby={fieldErrors.name ? "support-name-error" : undefined}
+                  className={`mt-1 w-full min-w-0 rounded-lg border px-3 py-2.5 text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${inputBorder("name")}`}
                 />
+                {fieldErrors.name ? (
+                  <p id="support-name-error" className="mt-1 text-sm text-red-600" role="alert">
+                    {fieldErrors.name}
+                  </p>
+                ) : null}
               </div>
               <div className="min-w-0">
                 <label htmlFor="support-email" className="block text-sm font-medium text-slate-700">
@@ -81,15 +139,24 @@ export const Contact = () => {
                   name="email"
                   type="email"
                   autoComplete="email"
-                  required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setFieldErrors((p) => ({ ...p, email: undefined }));
+                  }}
+                  aria-invalid={fieldErrors.email ? true : undefined}
+                  aria-describedby={fieldErrors.email ? "support-email-error" : undefined}
+                  className={`mt-1 w-full min-w-0 rounded-lg border px-3 py-2.5 text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${inputBorder("email")}`}
                 />
+                {fieldErrors.email ? (
+                  <p id="support-email-error" className="mt-1 text-sm text-red-600" role="alert">
+                    {fieldErrors.email}
+                  </p>
+                ) : null}
               </div>
               <div className="min-w-0">
                 <label htmlFor="support-phone" className="block text-sm font-medium text-slate-700">
-                  Phone number
+                  Phone number <span className="font-normal text-slate-500">(optional)</span>
                 </label>
                 <input
                   id="support-phone"
@@ -97,36 +164,65 @@ export const Contact = () => {
                   type="tel"
                   autoComplete="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    setFieldErrors((p) => ({ ...p, phone: undefined }));
+                  }}
+                  aria-invalid={fieldErrors.phone ? true : undefined}
+                  aria-describedby={fieldErrors.phone ? "support-phone-error" : undefined}
+                  className={`mt-1 w-full min-w-0 rounded-lg border px-3 py-2.5 text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${inputBorder("phone")}`}
                 />
+                {fieldErrors.phone ? (
+                  <p id="support-phone-error" className="mt-1 text-sm text-red-600" role="alert">
+                    {fieldErrors.phone}
+                  </p>
+                ) : null}
               </div>
               <div className="min-w-0 sm:col-span-2">
                 <label htmlFor="support-subject" className="block text-sm font-medium text-slate-700">
-                  Subject
+                  Subject *
                 </label>
                 <input
                   id="support-subject"
                   name="subject"
                   type="text"
                   value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    setFieldErrors((p) => ({ ...p, subject: undefined }));
+                  }}
+                  aria-invalid={fieldErrors.subject ? true : undefined}
+                  aria-describedby={fieldErrors.subject ? "support-subject-error" : undefined}
+                  className={`mt-1 w-full min-w-0 rounded-lg border px-3 py-2.5 text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${inputBorder("subject")}`}
                 />
+                {fieldErrors.subject ? (
+                  <p id="support-subject-error" className="mt-1 text-sm text-red-600" role="alert">
+                    {fieldErrors.subject}
+                  </p>
+                ) : null}
               </div>
               <div className="min-w-0 sm:col-span-2">
                 <label htmlFor="support-message" className="block text-sm font-medium text-slate-700">
-                  Message
+                  Message *
                 </label>
                 <textarea
                   id="support-message"
                   name="message"
-                  required
                   rows={6}
                   value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  className="mt-1 w-full min-w-0 rounded-lg border border-slate-200 px-3 py-2.5 text-slate-900 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    setFieldErrors((p) => ({ ...p, message: undefined }));
+                  }}
+                  aria-invalid={fieldErrors.message ? true : undefined}
+                  aria-describedby={fieldErrors.message ? "support-message-error" : undefined}
+                  className={`mt-1 w-full min-w-0 rounded-lg border px-3 py-2.5 text-slate-900 shadow-sm focus:outline-none focus:ring-2 ${inputBorder("message")}`}
                 />
+                {fieldErrors.message ? (
+                  <p id="support-message-error" className="mt-1 text-sm text-red-600" role="alert">
+                    {fieldErrors.message}
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -141,9 +237,7 @@ export const Contact = () => {
         </section>
 
         <aside className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-          <h2 className="text-base font-semibold text-slate-900">
-            Sandipani Healthcare Private Limited
-          </h2>
+          <h2 className="text-base font-semibold text-slate-900">Sandipani Healthcare Private Limited</h2>
           <p className="mt-1 text-sm text-slate-500">(formerly known as Rajputana Agrico)</p>
           <ul className="mt-4 space-y-2 text-sm text-slate-700">
             <li>Plot No 1, Heavy Industrial Area, Jodhpur, Rajasthan - 342003.</li>

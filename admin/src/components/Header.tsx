@@ -123,7 +123,7 @@ export function Header({ onMenuClick }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-30 h-[66px] min-h-[66px] bg-rectangle">
-      <div className="flex h-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="flex h-full min-w-0 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <button
           type="button"
           onClick={onMenuClick}
@@ -135,7 +135,7 @@ export function Header({ onMenuClick }: HeaderProps) {
           </svg>
         </button>
 
-        <div className="ml-auto flex items-center gap-3 sm:gap-5">
+        <div className="ml-auto flex min-w-0 items-center gap-3 sm:gap-5">
           <div className="hidden sm:flex flex-col items-end min-w-0 max-w-[180px] lg:max-w-[220px]">
             <span className="text-base font-medium text-primary leading-tight truncate w-full text-right">
               {displayName}

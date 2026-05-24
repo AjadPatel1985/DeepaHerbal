@@ -25,6 +25,7 @@ import { ResetPassword } from "./pages/ResetPassword";
 import { SupportPage } from "./pages/Support";
 import { TermsPage } from "./pages/Terms";
 import { HomePage } from "./pages/Home";
+import { NotFoundPage } from "./pages/NotFound";
 
 function AuthLoading() {
   return (
@@ -91,6 +92,7 @@ export default function App() {
               </RequireAuth>
             }
           />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
       <ToastContainer position="top-right" autoClose={2500} newestOnTop theme="colored" />

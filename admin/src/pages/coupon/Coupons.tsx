@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'react-toastify'
 import { Button, Input, Modal, Pagination } from '@/components/ui'
 import { createCoupon, deleteCoupon, listCouponsManage, updateCoupon, type CouponDto } from '@/services/couponService'
@@ -105,7 +106,30 @@ export function Coupons() {
             {!loading && items.map((c) => (
               <tr key={c._id} className="border-t border-slate-100">
                 <td className="px-3 py-2">{c.code}</td><td className="px-3 py-2">{c.title}</td><td className="px-3 py-2">{c.discountType === 'percent' ? `${c.discountValue}%` : c.discountValue}</td><td className="px-3 py-2">{c.minCartAmount ?? 0}</td><td className="px-3 py-2">{c.usageCount ?? 0}/{c.usageLimit ?? 0}</td>
-                <td className="px-3 py-2 text-right"><div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => openEdit(c)}>Edit</Button><Button type="button" className="bg-red-600 hover:bg-red-700" onClick={() => setDeleteTarget(c)}>Delete</Button></div></td>
+                <td className="px-3 py-2 text-right">
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon"
+                      className="shrink-0"
+                      onClick={() => openEdit(c)}
+                      aria-label={`Edit coupon ${c.code}`}
+                    >
+                      <Pencil className="h-4 w-4" aria-hidden />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon"
+                      className="shrink-0 text-red-700 hover:bg-red-50"
+                      onClick={() => setDeleteTarget(c)}
+                      aria-label={`Delete coupon ${c.code}`}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden />
+                    </Button>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

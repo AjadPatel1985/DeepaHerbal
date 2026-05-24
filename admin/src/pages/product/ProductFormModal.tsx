@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { toast } from "react-toastify";
-import { X } from "lucide-react";
+import { MultiImageUpload } from "@/components/ui/MultiImageUpload";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
@@ -136,12 +136,9 @@ export function ProductFormModal({
 
   const totalImageCount = keptImagePaths.length + newImageFiles.length;
 
-  const onPickImages = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const list = e.target.files;
-    if (!list?.length) return;
+  const onPickImages = (files: File[]) => {
     const next: File[] = [...newImageFiles];
-    for (let i = 0; i < list.length; i++) {
-      const f = list[i];
+    for (const f of files) {
       if (!f.type.startsWith("image/")) {
         toast.warning("Use JPEG, PNG, or WebP images only.");
         continue;
@@ -153,7 +150,6 @@ export function ProductFormModal({
       next.push(f);
     }
     setNewImageFiles(next);
-    e.target.value = "";
   };
 
   const removeNewImage = (index: number) => {
@@ -444,57 +440,24 @@ export function ProductFormModal({
           </div>
 
           <div className="min-w-0 md:col-span-2">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Images</span>
-            <p className="mb-2 text-xs text-slate-500">
-              JPEG, PNG, or WebP — up to {MAX_IMAGES} files. First image is used as the list thumbnail.
-            </p>
-            <input
-              id={`${baseId}-imgs`}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              className="block w-full min-w-0 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-800"
-              onChange={onPickImages}
-              disabled={totalImageCount >= MAX_IMAGES}
+            <MultiImageUpload
+              hint="Use 800×800 px square images (JPEG/PNG/WebP). First image is the list thumbnail."
+              maxFiles={MAX_IMAGES}
+              currentCount={totalImageCount}
+              onFilesSelected={onPickImages}
+              items={[
+                ...keptImagePaths.flatMap((pth) => {
+                  const src = storedImageUrl(pth);
+                  if (!src) return [];
+                  return [{ id: `kept-${pth}`, src, onRemove: () => removeKeptImage(pth) }];
+                }),
+                ...newPreviews.map((src, i) => ({
+                  id: `new-${i}-${src}`,
+                  src,
+                  onRemove: () => removeNewImage(i),
+                })),
+              ]}
             />
-            <div className="mt-3 flex flex-wrap gap-3">
-              {keptImagePaths.map((pth) => {
-                const src = storedImageUrl(pth);
-                if (!src) return null;
-                return (
-                  <div
-                    key={pth}
-                    className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
-                  >
-                    <img src={src} alt="" className="h-full w-full object-cover" />
-                    <button
-                      type="button"
-                      onClick={() => removeKeptImage(pth)}
-                      className="absolute right-0.5 top-0.5 rounded-full bg-black/60 p-0.5 text-white hover:bg-black/80"
-                      aria-label="Remove image"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                );
-              })}
-              {newPreviews.map((src, i) => (
-                <div
-                  key={`new-${i}-${src}`}
-                  className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
-                >
-                  <img src={src} alt="" className="h-full w-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => removeNewImage(i)}
-                    className="absolute right-0.5 top-0.5 rounded-full bg-black/60 p-0.5 text-white hover:bg-black/80"
-                    aria-label="Remove new image"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
       </form>

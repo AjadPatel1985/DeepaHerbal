@@ -51,7 +51,7 @@ export const updateProfile = async (payload: UpdateProfilePayload) => {
     formData.append("profileImage", payload.profileImage);
   }
 
-  const response = await api.post(ENDPOINTS.auth.updateProfile, formData, {
+  const response = await api.patch(ENDPOINTS.auth.me, formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
 
@@ -106,27 +106,6 @@ export function hasPermission(_permission: string): boolean {
   return isAdminUser();
 }
 
-/**
- * Fetches all permissions from the backend.
- * Response shape assumed: { status, message?, data?: Permission[] } or { data?: { permissions?: Permission[] } }
- */
-export interface RoleListItem {
-  _id: string;
-  name: string;
-}
-
-export const getAllRolesList = async () => {
-  const response = await api.get(ENDPOINTS.auth.getAllRolesList);
-  return response.data as {
-    status: boolean;
-    message?: string;
-    data?: {
-      roles?: RoleListItem[];
-    };
-    roles?: RoleListItem[];
-  };
-};
-
 /** Row from `GET /auth/users` (admin). */
 export interface AuthUserListItem {
   _id: string;
@@ -144,6 +123,8 @@ export interface ListAuthUsersParams {
   limit?: number;
   search?: string;
   role?: "admin" | "customer";
+  /** When true, only active accounts (matches broadcast recipient filter). */
+  isActive?: boolean;
 }
 
 export interface ListAuthUsersResult {
@@ -159,13 +140,14 @@ export interface ListAuthUsersResult {
 export async function listAuthUsers(
   params: ListAuthUsersParams = {},
 ): Promise<ListAuthUsersResult> {
-  const { page = 1, limit = 20, search, role } = params;
+  const { page = 1, limit = 20, search, role, isActive } = params;
   const response = await api.get(ENDPOINTS.auth.users, {
     params: {
       page,
       limit,
       ...(search?.trim() ? { search: search.trim() } : {}),
       ...(role ? { role } : {}),
+      ...(typeof isActive === "boolean" ? { isActive: String(isActive) } : {}),
     },
   });
 
@@ -198,37 +180,6 @@ export async function listAuthUsers(
   };
 }
 
-export interface UserExceptStudentsBatch {
-  _id: string;
-  name: string;
-  startTime: string;
-  endTime: string;
-  assignedTo?: unknown;
-  status?: string;
-}
-
-export interface UserExceptStudents {
-  _id: string;
-  name: string;
-  email: string;
-  mobileNo: string;
-  profileImage?: string | null;
-  activeRoleName?: string;
-  batch?: UserExceptStudentsBatch | null;
-}
-
-export const getUsersListExceptStudents = async () => {
-  const response = await api.get(ENDPOINTS.lms.getUsersListExceptStudents);
-  return response.data as {
-    status: boolean;
-    message?: string;
-    data?: {
-      users?: UserExceptStudents[];
-    };
-    users?: UserExceptStudents[];
-  };
-};
-
 /** Admin: `DELETE /auth/users/:id` */
 export const deleteUser = async (id: string) => {
   const response = await api.delete(`${ENDPOINTS.auth.users}/${encodeURIComponent(id)}`);
@@ -246,36 +197,4 @@ export interface AdminUpdateUserPayload {
 export const updateUserByAdmin = async (id: string, payload: AdminUpdateUserPayload) => {
   const response = await api.patch(`${ENDPOINTS.auth.users}/${encodeURIComponent(id)}`, payload);
   return response.data;
-};
-
-/** Full user profile returned by getProfileById (edit employee / profile detail). */
-export interface UserProfileById {
-  _id: string;
-  name: string;
-  email: string;
-  password?: string;
-  profileImage?: string | null;
-  role: string;
-  activeRoleName?: string;
-  gender?: string;
-  mobileNo?: string;
-  parentName?: string;
-  parentMobileNumber?: string;
-  dob?: string;
-  location?: string;
-  bloodGroup?: string;
-  batch?: UserExceptStudentsBatch | null;
-  otpVerified?: boolean;
-  isActive?: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export const getProfileById = async (id: string) => {
-  const response = await api.get(`${ENDPOINTS.auth.getProfileById}/${id}`);
-  return response.data as {
-    status: boolean;
-    message?: string;
-    data?: UserProfileById;
-  };
 };

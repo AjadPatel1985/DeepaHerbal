@@ -15,7 +15,7 @@ import {
 import { ProductFormModal } from "./ProductFormModal";
 import { cn } from "@/utils/cn";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 function categoryLabel(p: ProductDto): string {
   const c = p.category;

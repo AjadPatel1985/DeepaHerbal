@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Leaf, Package, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { apiOrigin } from "../config/api";
+import { ProductCardImage } from "../components/storefront/ProductCardImage";
+import { PRODUCT_CARD_IMAGE_SIZE } from "../constants/productImage";
 import { useCart } from "../contexts/CartContext";
 import {
   getWebsiteProductById,
@@ -14,21 +15,12 @@ import {
 import { JsonLd } from "../seo/JsonLd";
 import { Seo } from "../seo/Seo";
 import { absoluteUrl } from "../seo/siteUrl";
+import { resolveProductImageUrl } from "../utils/resolveProductImageUrl";
 
 const REVIEWS_PER_PAGE = 10;
 
-/** Neutral placeholder when a product has no gallery image (not product-specific dummy content). */
-const MISSING_PRODUCT_IMAGE =
-  "data:image/svg+xml," +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect fill="#f1f3f4" width="100%" height="100%"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="14">No image</text></svg>',
-  );
-
 function imageUrl(path?: string): string {
-  if (!path?.trim()) return MISSING_PRODUCT_IMAGE;
-  const s = path.trim();
-  if (s.startsWith("http://") || s.startsWith("https://") || s.startsWith("data:")) return s;
-  return `${apiOrigin()}/uploads/${s.replace(/^\/+/, "")}`;
+  return resolveProductImageUrl(path);
 }
 
 function formatDate(value?: string) {
@@ -57,7 +49,7 @@ function ProductDescriptionBlock({ text }: { text: string }) {
   if (looksLikeHtml) {
     return (
       <div
-        className="product-description-html mt-1 max-w-none text-sm leading-relaxed text-slate-700 sm:text-[15px] sm:leading-7 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mb-1 [&_h3]:text-base [&_h3]:font-semibold [&_p]:mb-3 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-0.5 [&_blockquote]:border-l-4 [&_blockquote]:border-emerald-200 [&_blockquote]:pl-3 [&_blockquote]:italic [&_a]:font-medium [&_a]:text-emerald-700 [&_a]:underline [&_a]:decoration-emerald-300"
+        className="product-description-html mt-1 min-w-0 max-w-full overflow-x-auto text-sm leading-relaxed text-slate-700 sm:text-[15px] sm:leading-7 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mb-1 [&_h3]:text-base [&_h3]:font-semibold [&_p]:mb-3 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-0.5 [&_blockquote]:border-l-4 [&_blockquote]:border-emerald-200 [&_blockquote]:pl-3 [&_blockquote]:italic [&_a]:font-medium [&_a]:text-emerald-700 [&_a]:underline [&_a]:decoration-emerald-300 [&_img]:max-w-full"
         dangerouslySetInnerHTML={{ __html: stripScriptTags(raw) }}
       />
     );
@@ -301,7 +293,7 @@ export function ProductDetailPage() {
       />
       {productJsonLd ? <JsonLd data={productJsonLd} /> : null}
     <div className="min-w-0 bg-gradient-to-b from-emerald-50/35 via-[#f8f7f2] to-[#eef2ef]">
-      <section className="mx-auto w-full max-w-7xl px-4 pb-12 pt-5 sm:px-6 sm:pb-14 sm:pt-6 lg:px-8">
+      <section className="mx-auto w-full min-w-0 max-w-7xl px-4 pb-12 pt-5 sm:px-6 sm:pb-14 sm:pt-6 lg:px-8">
         <nav className="mb-6 flex min-w-0 flex-wrap items-center gap-1 text-xs text-slate-500 sm:text-sm" aria-label="Breadcrumb">
           <Link to="/products" className="font-medium text-emerald-800 transition hover:text-emerald-600">
             Products
@@ -310,52 +302,54 @@ export function ProductDetailPage() {
           <span className="min-w-0 truncate font-medium text-slate-700">{product.name}</span>
         </nav>
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-10 xl:gap-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch lg:gap-10 xl:gap-12">
           {/* Gallery */}
-          <div className="min-w-0 space-y-4">
-            <div className="relative overflow-hidden rounded-2xl border border-white/80 bg-gradient-to-b from-white to-slate-50 p-4 shadow-xl shadow-emerald-900/[0.06] ring-1 ring-slate-200/60 sm:p-6">
+          <div className="flex min-w-0 flex-col">
+            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/80 bg-gradient-to-b from-white to-slate-50 p-4 shadow-xl shadow-emerald-900/[0.06] ring-1 ring-slate-200/60 sm:p-6 lg:min-h-full">
               {hasDiscount && discountPct > 0 ? (
                 <span className="absolute right-4 top-4 z-10 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white shadow-md">
                   {discountPct}% off
                 </span>
               ) : null}
-              <div className="aspect-square overflow-hidden rounded-xl bg-[#f4f6f5]">
+              <div className="relative aspect-square min-h-0 w-full overflow-hidden rounded-xl bg-[#f4f6f5] lg:aspect-auto lg:min-h-[280px] lg:flex-1">
                 <img
                   src={activeImageSrc}
                   alt={product.name}
-                  className="h-full w-full object-contain transition duration-300 ease-out hover:scale-[1.02]"
+                  width={PRODUCT_CARD_IMAGE_SIZE}
+                  height={PRODUCT_CARD_IMAGE_SIZE}
+                  className="h-full w-full object-cover object-center transition duration-300 ease-out hover:scale-[1.02]"
                 />
               </div>
+              {gallery.length > 1 ? (
+                <div className="mt-4 flex min-w-0 shrink-0 flex-wrap gap-2 sm:mt-5 sm:gap-2.5">
+                  {gallery.map((img, idx) => (
+                    <button
+                      key={`${img}-${idx}`}
+                      type="button"
+                      onClick={() => setSelectedImage(idx)}
+                      aria-pressed={idx === selectedImage}
+                      aria-label={`Show image ${idx + 1}`}
+                      className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white p-0.5 shadow-sm transition sm:h-[4.5rem] sm:w-[4.5rem] ${
+                        idx === selectedImage
+                          ? "border-emerald-500 ring-2 ring-emerald-400/40"
+                          : "border-slate-200/80 hover:border-emerald-300 hover:ring-1 hover:ring-emerald-200/50"
+                      }`}
+                    >
+                      <img
+                        src={imageUrl(img)}
+                        alt={`${product.name} — view ${idx + 1}`}
+                        className="h-full w-full rounded-[10px] object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
-            {gallery.length > 1 ? (
-              <div className="flex min-w-0 flex-wrap gap-2 sm:gap-2.5">
-                {gallery.map((img, idx) => (
-                  <button
-                    key={`${img}-${idx}`}
-                    type="button"
-                    onClick={() => setSelectedImage(idx)}
-                    aria-pressed={idx === selectedImage}
-                    aria-label={`Show image ${idx + 1}`}
-                    className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white p-0.5 shadow-sm transition sm:h-[4.5rem] sm:w-[4.5rem] ${
-                      idx === selectedImage
-                        ? "border-emerald-500 ring-2 ring-emerald-400/40"
-                        : "border-slate-200/80 hover:border-emerald-300 hover:ring-1 hover:ring-emerald-200/50"
-                    }`}
-                  >
-                    <img
-                      src={imageUrl(img)}
-                      alt={`${product.name} — view ${idx + 1}`}
-                      className="h-full w-full rounded-[10px] object-contain"
-                    />
-                  </button>
-                ))}
-              </div>
-            ) : null}
           </div>
 
           {/* Buy box */}
           <div className="flex min-w-0 flex-col">
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-lg shadow-emerald-900/[0.04] ring-1 ring-emerald-900/[0.03] sm:p-7">
+            <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-lg shadow-emerald-900/[0.04] ring-1 ring-emerald-900/[0.03] sm:p-7 lg:min-h-full">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 {product.category?.name ? (
                   <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-800 ring-1 ring-emerald-100">
@@ -489,7 +483,7 @@ export function ProductDetailPage() {
                 </button>
               </div>
 
-              <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+              <div className="mt-auto grid grid-cols-1 gap-2 pt-6 sm:grid-cols-3 sm:gap-3">
                 <div className="flex items-center gap-2 rounded-xl bg-slate-50/90 px-3 py-2.5 text-xs text-slate-600 ring-1 ring-slate-100">
                   <Truck className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
                   <span className="leading-snug">
@@ -607,7 +601,7 @@ export function ProductDetailPage() {
           {relatedProducts.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-slate-500 sm:px-6">No related products found.</p>
           ) : (
-            <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:p-5">
+            <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:p-5">
               {relatedProducts.map((item) => {
                 const relImg = imageUrl(item.images?.[0]);
                 const relDiscount =
@@ -620,18 +614,13 @@ export function ProductDetailPage() {
                     to={`/products/${encodeURIComponent(item._id)}`}
                     className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm ring-1 ring-transparent transition hover:-translate-y-0.5 hover:border-emerald-200/80 hover:shadow-lg hover:shadow-emerald-900/[0.06] hover:ring-emerald-100/80"
                   >
-                    <div className="relative aspect-square bg-gradient-to-b from-slate-50 to-slate-100/80 p-3">
+                    <div className="relative">
                       {relDiscount > 0 ? (
-                        <span className="absolute left-2 top-2 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        <span className="absolute left-2 top-2 z-10 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
                           Save ₹{relDiscount}
                         </span>
                       ) : null}
-                      <img
-                        src={relImg}
-                        alt={item.name}
-                        className="h-full w-full object-contain transition duration-300 group-hover:scale-[1.03]"
-                        loading="lazy"
-                      />
+                      <ProductCardImage src={relImg} alt={item.name} />
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-1 border-t border-slate-100 p-3 text-left">
                       <p className="line-clamp-2 text-sm font-medium leading-snug text-slate-900 group-hover:text-emerald-900">

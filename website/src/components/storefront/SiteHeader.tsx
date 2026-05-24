@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { ChevronDown, Headset, LogOut, Menu, ShoppingBag, User, X } from "lucide-react";
 
 import { logoMarkSrc, projectName } from "../../constants/branding";
@@ -23,16 +23,76 @@ export const SiteHeader = () => {
   const { itemCount, openCart } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [productsMenuOpen, setProductsMenuOpen] = useState(false);
+  const [productsMegaMenuTop, setProductsMegaMenuTop] = useState(0);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [productCategories, setProductCategories] = useState<WebsiteCategoryItem[]>([]);
   const headerRef = useRef<HTMLElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+  const productsTriggerRef = useRef<HTMLDivElement>(null);
+  const productsMenuLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const location = useLocation();
+
+  const clearProductsMenuLeaveTimer = () => {
+    if (productsMenuLeaveTimerRef.current) {
+      clearTimeout(productsMenuLeaveTimerRef.current);
+      productsMenuLeaveTimerRef.current = null;
+    }
+  };
+
+  const openProductsMenu = () => {
+    clearProductsMenuLeaveTimer();
+    const el = productsTriggerRef.current;
+    if (el) {
+      setProductsMegaMenuTop(el.getBoundingClientRect().bottom);
+    }
+    setProductsMenuOpen(true);
+  };
+
+  const scheduleProductsMenuClose = () => {
+    clearProductsMenuLeaveTimer();
+    productsMenuLeaveTimerRef.current = setTimeout(() => {
+      setProductsMenuOpen(false);
+      productsMenuLeaveTimerRef.current = null;
+    }, 220);
+  };
+
+  useLayoutEffect(() => {
+    if (!productsMenuOpen) return;
+    const updateTop = () => {
+      const el = productsTriggerRef.current;
+      if (!el) return;
+      setProductsMegaMenuTop(el.getBoundingClientRect().bottom);
+    };
+    updateTop();
+    window.addEventListener("resize", updateTop);
+    window.addEventListener("scroll", updateTop, true);
+    return () => {
+      window.removeEventListener("resize", updateTop);
+      window.removeEventListener("scroll", updateTop, true);
+    };
+  }, [productsMenuOpen]);
+
+  useEffect(() => {
+    return () => clearProductsMenuLeaveTimer();
+  }, []);
+
+  useEffect(() => {
+    if (!productsMenuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        clearProductsMenuLeaveTimer();
+        setProductsMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [productsMenuOpen]);
 
   useEffect(() => {
     headerRef.current?.querySelectorAll("details").forEach((node) => {
       (node as HTMLDetailsElement).open = false;
     });
+    clearProductsMenuLeaveTimer();
     setProductsMenuOpen(false);
     setProfileMenuOpen(false);
   }, [location.pathname]);
@@ -57,6 +117,17 @@ export const SiteHeader = () => {
   }, [profileMenuOpen]);
 
   useEffect(() => {
+    if (mobileOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
     let active = true;
     const load = async () => {
       try {
@@ -74,192 +145,240 @@ export const SiteHeader = () => {
     };
   }, []);
 
+  const productsActive = location.pathname === "/products" || location.pathname.startsWith("/products/");
+  /** Desktop primary links — underline accent, no pill cluster */
+  const navLink = (isActive: boolean) =>
+    `relative inline-flex min-h-[44px] items-center gap-1 border-b-2 px-3 py-2.5 text-sm font-medium tracking-tight transition-colors focus-visible:outline focus-visible:ring-2 focus-visible:ring-emerald-500/30 focus-visible:ring-offset-2 rounded-t-md ${
+      isActive
+        ? "border-emerald-600 text-emerald-900"
+        : "border-transparent text-slate-600 hover:border-slate-200 hover:text-emerald-900"
+    }`;
+
   return (
-    <header ref={headerRef} className="sticky top-0 z-30 border-b border-emerald-100 bg-white shadow-sm">
-      <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            className="inline-flex rounded-lg border border-emerald-200 p-2 text-emerald-900 lg:hidden"
-            onClick={() => setMobileOpen((open) => !open)}
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-menu"
-          >
-            {mobileOpen ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
-            <span className="sr-only">Toggle menu</span>
-          </button>
-
-          <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2">
-            <img
-              src={logoMarkSrc}
-              alt=""
-              width={44}
-              height={44}
-              className="shrink-0 rounded-full ring-2 ring-emerald-100"
-            />
-            <span className="min-w-0">
-              <span className="block truncate text-base font-bold text-emerald-900 sm:text-lg">{projectName}</span>
-              <span className="block text-xs text-slate-500">Herbal &amp; Ayurveda</span>
-            </span>
-          </Link>
-
-          <nav className="hidden items-center gap-4 text-sm font-medium text-slate-700 lg:flex">
-            <Link to="/" className="hover:text-emerald-800">
-              Home
-            </Link>
-            <div
-              className="relative"
-              onMouseEnter={() => setProductsMenuOpen(true)}
-              onMouseLeave={() => setProductsMenuOpen(false)}
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 shadow-[0_1px_0_rgba(15,23,42,0.04)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/70"
+    >
+      <div className="relative z-40 mx-auto min-w-0 max-w-7xl px-4 py-2.5 sm:px-6 lg:px-8">
+        <div className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-2 sm:gap-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-8 xl:gap-10">
+          <div className="flex min-w-0 items-center gap-2 justify-self-start sm:gap-3">
+            <button
+              type="button"
+              className="inline-flex shrink-0 rounded-lg border border-slate-200/90 bg-white p-2 text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-emerald-900 lg:hidden"
+              onClick={() => setMobileOpen((open) => !open)}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-menu"
             >
-              <Link
-                to="/products"
-                className="inline-flex items-center hover:text-emerald-800"
-                onClick={() => setProductsMenuOpen(false)}
-              >
-                Products
-              </Link>
-              <div
-                className={`absolute left-1/2 top-full z-40 h-4 w-[920px] -translate-x-1/2 ${
-                  productsMenuOpen ? "visible" : "invisible"
-                }`}
+              {mobileOpen ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
+              <span className="sr-only">Toggle menu</span>
+            </button>
+
+            <Link
+              to="/"
+              className="flex min-w-0 items-center gap-2.5 rounded-lg py-0.5 pr-1 transition hover:opacity-90 sm:gap-3"
+            >
+              <img
+                src={logoMarkSrc}
+                alt=""
+                width={44}
+                height={44}
+                className="h-9 w-9 shrink-0 rounded-lg object-cover shadow-sm ring-1 ring-slate-200/70 sm:h-10 sm:w-10"
               />
-              <div
-                className={`absolute left-1/2 top-[calc(100%+0.5rem)] z-40 w-[920px] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl transition duration-150 ${
-                  productsMenuOpen ? "visible opacity-100" : "invisible opacity-0"
-                }`}
-              >
-                <div className="grid grid-cols-5 gap-4">
-                  {productCategories.map((item) => (
-                    <Link
-                      key={item._id}
-                      to={`/products?category=${encodeURIComponent(item.name)}`}
-                      className="block min-w-0"
-                      onClick={() => setProductsMenuOpen(false)}
-                    >
-                      <div className="aspect-[4/3] overflow-hidden rounded-xl bg-slate-100">
-                        <img
-                          src={categoryImageUrl(item.image)}
-                          alt={item.name}
-                          className="h-full w-full object-cover"
-                          loading="lazy"
-                        />
+              <span className="min-w-0 text-left">
+                <span className="block truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg">{projectName}</span>
+                <span className="hidden truncate text-[11px] font-medium uppercase tracking-wider text-slate-500 sm:block">
+                  Herbal &amp; Ayurveda
+                </span>
+              </span>
+            </Link>
+          </div>
+
+          <nav
+            className="hidden min-w-0 items-end justify-center justify-self-center border-b border-slate-200/70 lg:flex"
+            aria-label="Primary"
+          >
+            <div className="flex min-w-0 flex-wrap items-end justify-center gap-0.5 sm:gap-1">
+              <NavLink to="/" end className={({ isActive }) => navLink(isActive)}>
+                Home
+              </NavLink>
+              <div ref={productsTriggerRef} className="relative" onMouseEnter={openProductsMenu} onMouseLeave={scheduleProductsMenuClose}>
+                <Link
+                  to="/products"
+                  className={`${navLink(productsActive)} gap-0.5`}
+                  onClick={() => {
+                    clearProductsMenuLeaveTimer();
+                    setProductsMenuOpen(false);
+                  }}
+                >
+                  <span>Products</span>
+                  <ChevronDown
+                    size={15}
+                    aria-hidden
+                    className={`shrink-0 text-slate-400 transition-transform duration-200 ${productsMenuOpen ? "rotate-180" : ""}`}
+                  />
+                </Link>
+                {productsMenuOpen ? (
+                  <div
+                    className="fixed left-1/2 z-[60] w-[min(920px,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] -translate-x-1/2 pt-3"
+                    style={{ top: productsMegaMenuTop }}
+                    onMouseEnter={openProductsMenu}
+                    onMouseLeave={scheduleProductsMenuClose}
+                  >
+                    <div className="rounded-xl border border-slate-200/80 bg-white p-3 shadow-2xl shadow-slate-900/10 ring-1 ring-slate-900/[0.04] sm:p-4">
+                      <div className="mx-auto flex max-h-[min(70vh,480px)] w-full max-w-4xl flex-wrap justify-center gap-4 overflow-y-auto sm:gap-5">
+                        {productCategories.length === 0 ? (
+                          <p className="w-full py-6 text-center text-sm text-slate-500">Browse all products by category soon.</p>
+                        ) : (
+                          productCategories.map((item) => (
+                            <Link
+                              key={item._id}
+                              to={`/products?category=${encodeURIComponent(item.slug)}`}
+                              className="block w-36 shrink-0 sm:w-40 md:w-44"
+                              onClick={() => {
+                                clearProductsMenuLeaveTimer();
+                                setProductsMenuOpen(false);
+                              }}
+                            >
+                              <div className="aspect-[4/3] overflow-hidden rounded-xl bg-slate-100">
+                                <img
+                                  src={categoryImageUrl(item.image)}
+                                  alt={item.name}
+                                  className="h-full w-full object-cover"
+                                  loading="lazy"
+                                />
+                              </div>
+                              <p className="mt-2 truncate text-center text-sm font-medium text-slate-800">{item.name}</p>
+                            </Link>
+                          ))
+                        )}
                       </div>
-                      <p className="mt-2 truncate text-sm font-medium text-slate-800">{item.name}</p>
-                    </Link>
-                  ))}
-                </div>
+                    </div>
+                  </div>
+                ) : null}
               </div>
+              <NavLink to="/blogs" className={({ isActive }) => navLink(isActive)}>
+                Blog
+              </NavLink>
+              <NavLink to="/contact" className={({ isActive }) => navLink(isActive)}>
+                Contact
+              </NavLink>
             </div>
-            <Link to="/blogs" className="hover:text-emerald-800">
-              Blog
-            </Link>
-            <Link to="/contact" className="hover:text-emerald-800">
-              Contact Us
-            </Link>
-            <button type="button" onClick={openCart} className="relative rounded-lg p-2 hover:bg-emerald-50" aria-label="Open cart">
-              <ShoppingBag size={18} />
+          </nav>
+
+          <div className="hidden min-w-0 items-center gap-2 justify-self-end sm:gap-2.5 lg:flex">
+            <button
+              type="button"
+              onClick={openCart}
+              className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-emerald-900"
+              aria-label="Open cart"
+            >
+              <ShoppingBag size={20} strokeWidth={1.75} aria-hidden />
               {itemCount > 0 ? (
-                <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-700 px-1 text-[10px] text-white">
-                  {itemCount}
+                <span className="absolute -right-0.5 -top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-semibold text-white shadow-sm">
+                  {itemCount > 99 ? "99+" : itemCount}
                 </span>
               ) : null}
             </button>
             {user ? (
-              <>
-                <div ref={profileMenuRef} className="relative">
+              <div ref={profileMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setProfileMenuOpen((open) => !open)}
+                  className={`relative inline-flex min-h-[44px] items-center gap-0.5 border-b-2 px-3 py-2.5 text-sm font-medium tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30 focus-visible:ring-offset-2 rounded-t-md ${
+                    profileMenuOpen
+                      ? "border-emerald-600 text-emerald-900"
+                      : "border-transparent text-slate-600 hover:border-slate-200 hover:text-emerald-900"
+                  }`}
+                  aria-haspopup="menu"
+                  aria-expanded={profileMenuOpen}
+                >
+                  <User size={15} aria-hidden className="shrink-0 text-slate-500" />
+                  <span className="max-w-[7rem] truncate sm:max-w-[9rem]">Profile</span>
+                  <ChevronDown
+                    size={15}
+                    aria-hidden
+                    className={`shrink-0 text-slate-400 transition-transform duration-200 ${profileMenuOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+                <div
+                  className={`absolute right-0 top-[calc(100%+0.5rem)] z-40 w-56 origin-top-right rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/[0.04] transition ${
+                    profileMenuOpen ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0"
+                  }`}
+                  role="menu"
+                  aria-label="Profile menu"
+                >
+                  <Link
+                    to="/profile"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-emerald-900"
+                    role="menuitem"
+                  >
+                    <User size={15} aria-hidden />
+                    Profile
+                  </Link>
+                  <Link
+                    to="/orders"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-emerald-900"
+                    role="menuitem"
+                  >
+                    <ShoppingBag size={15} aria-hidden />
+                    My orders
+                  </Link>
+                  <Link
+                    to="/support"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-emerald-900"
+                    role="menuitem"
+                  >
+                    <Headset size={15} aria-hidden />
+                    Support
+                  </Link>
+                  <div className="my-1 border-t border-slate-100" />
                   <button
                     type="button"
-                    onClick={() => setProfileMenuOpen((open) => !open)}
-                    className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 transition ${
-                      profileMenuOpen
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                        : "border-transparent text-slate-700 hover:border-emerald-100 hover:bg-emerald-50 hover:text-emerald-900"
-                    }`}
-                    aria-haspopup="menu"
-                    aria-expanded={profileMenuOpen}
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      void logout();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-rose-600 transition hover:bg-rose-50"
+                    role="menuitem"
                   >
-                    <User size={16} aria-hidden />
-                    <span>Profile</span>
-                    <ChevronDown
-                      size={16}
-                      aria-hidden
-                      className={`transition-transform ${profileMenuOpen ? "rotate-180" : ""}`}
-                    />
+                    <LogOut size={15} aria-hidden />
+                    Sign out
                   </button>
-                  <div
-                    className={`absolute right-0 top-[calc(100%+0.5rem)] z-40 w-52 origin-top-right rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg transition ${
-                      profileMenuOpen
-                        ? "visible translate-y-0 opacity-100"
-                        : "invisible -translate-y-1 opacity-0"
-                    }`}
-                    role="menu"
-                    aria-label="Profile menu"
-                  >
-                    <Link
-                      to="/profile"
-                      onClick={() => setProfileMenuOpen(false)}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-900"
-                      role="menuitem"
-                    >
-                      <User size={15} aria-hidden />
-                      Profile
-                    </Link>
-                    <Link
-                      to="/orders"
-                      onClick={() => setProfileMenuOpen(false)}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-900"
-                      role="menuitem"
-                    >
-                      <ShoppingBag size={15} aria-hidden />
-                      My orders
-                    </Link>
-                    <Link
-                      to="/support"
-                      onClick={() => setProfileMenuOpen(false)}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-900"
-                      role="menuitem"
-                    >
-                      <Headset size={15} aria-hidden />
-                      Support
-                    </Link>
-                    <div className="my-1 border-t border-slate-100" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileMenuOpen(false);
-                        void logout();
-                      }}
-                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"
-                      role="menuitem"
-                    >
-                      <LogOut size={15} aria-hidden />
-                      Sign out
-                    </button>
-                  </div>
                 </div>
-              </>
+              </div>
             ) : (
               <>
-                <Link to="/login" className="hover:text-emerald-800">
+                <div className="hidden h-7 w-px bg-slate-200 sm:block" aria-hidden />
+                <Link
+                  to="/login"
+                  className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-emerald-900"
+                >
                   Sign in
                 </Link>
                 <Link
                   to="/register"
-                  className="rounded-full bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98]"
                 >
                   Register
                 </Link>
               </>
             )}
-          </nav>
+          </div>
 
-          <div className="flex items-center gap-2 lg:hidden">
-            <button type="button" onClick={openCart} className="relative inline-flex rounded-full p-2 text-slate-700 hover:bg-emerald-50" aria-label="Open cart">
-              <ShoppingBag size={20} aria-hidden />
+          <div className="flex shrink-0 items-center gap-1 justify-self-end sm:gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={openCart}
+              className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100"
+              aria-label="Open cart"
+            >
+              <ShoppingBag size={20} strokeWidth={1.75} aria-hidden />
               {itemCount > 0 ? (
-                <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-700 px-1 text-[10px] text-white">
-                  {itemCount}
+                <span className="absolute -right-0.5 -top-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-semibold text-white">
+                  {itemCount > 99 ? "99+" : itemCount}
                 </span>
               ) : null}
             </button>
@@ -267,13 +386,16 @@ export const SiteHeader = () => {
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="inline-flex rounded-full p-2 text-slate-700 hover:bg-emerald-50"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100"
                 aria-label="Sign out"
               >
                 <LogOut size={20} aria-hidden />
               </button>
             ) : (
-              <Link to="/login" className="inline-flex rounded-full p-2 text-slate-700 hover:bg-emerald-50">
+              <Link
+                to="/login"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100"
+              >
                 <User size={20} aria-hidden />
                 <span className="sr-only">Sign in</span>
               </Link>
@@ -282,81 +404,106 @@ export const SiteHeader = () => {
         </div>
       </div>
 
+      {mobileOpen ? (
+        <button
+          type="button"
+          className="fixed inset-0 z-20 bg-slate-900/40 backdrop-blur-sm lg:hidden"
+          aria-label="Close menu"
+          onClick={() => setMobileOpen(false)}
+        />
+      ) : null}
+
       <div
         id="mobile-menu"
-        className={`border-t border-emerald-100 bg-white lg:hidden ${mobileOpen ? "block" : "hidden"}`}
+        className={`relative z-30 border-t border-slate-200/90 bg-white lg:hidden ${mobileOpen ? "block shadow-lg shadow-slate-900/5" : "hidden"}`}
       >
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4">
-          <Link
-            to="/"
-            className="rounded-lg border border-emerald-100 bg-white px-3 py-2 text-sm font-medium text-emerald-900"
-            onClick={() => setMobileOpen(false)}
-          >
-            Home
-          </Link>
-          <Link
-            to="/products"
-            className="rounded-lg border border-emerald-100 bg-white px-3 py-2 text-sm font-medium text-emerald-900"
-            onClick={() => setMobileOpen(false)}
-          >
-            Products
-          </Link>
-          <Link
-            to="/contact"
-            className="rounded-lg border border-emerald-100 bg-white px-3 py-2 text-sm font-medium text-emerald-900"
-            onClick={() => setMobileOpen(false)}
-          >
-            Contact support
-          </Link>
-          <Link
-            to="/blogs"
-            className="rounded-lg border border-emerald-100 bg-white px-3 py-2 text-sm font-medium text-emerald-900"
-            onClick={() => setMobileOpen(false)}
-          >
-            Blog
-          </Link>
+        <div className="mx-auto flex max-h-[min(70vh,calc(100dvh-8rem))] min-w-0 max-w-7xl flex-col gap-5 overflow-y-auto px-4 py-4 sm:px-6">
+          <div>
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Menu</p>
+            <div className="flex flex-col divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-white overflow-hidden">
+              <NavLink
+                to="/"
+                end
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  `px-4 py-3.5 text-sm font-medium transition ${isActive ? "bg-slate-50 text-emerald-900" : "text-slate-700 hover:bg-slate-50"}`
+                }
+              >
+                Home
+              </NavLink>
+              <Link
+                to="/products"
+                className="px-4 py-3.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                onClick={() => setMobileOpen(false)}
+              >
+                Products
+              </Link>
+              <NavLink
+                to="/blogs"
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  `px-4 py-3.5 text-sm font-medium transition ${isActive ? "bg-slate-50 text-emerald-900" : "text-slate-700 hover:bg-slate-50"}`
+                }
+              >
+                Blog
+              </NavLink>
+              <NavLink
+                to="/contact"
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  `px-4 py-3.5 text-sm font-medium transition ${isActive ? "bg-slate-50 text-emerald-900" : "text-slate-700 hover:bg-slate-50"}`
+                }
+              >
+                Contact
+              </NavLink>
+            </div>
+          </div>
+
           {user ? (
-            <>
-              <Link
-                to="/orders"
-                className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900"
-                onClick={() => setMobileOpen(false)}
-              >
-                My Orders
-              </Link>
-              <Link
-                to="/support"
-                className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900"
-                onClick={() => setMobileOpen(false)}
-              >
-                Support
-              </Link>
-              <Link
-                to="/profile"
-                className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900"
-                onClick={() => setMobileOpen(false)}
-              >
-                Profile
-              </Link>
-              <span className="text-xs text-slate-600">Signed in as {user.email}</span>
-            </>
+            <div>
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Your account</p>
+              <div className="flex flex-col divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-white overflow-hidden">
+                <Link
+                  to="/orders"
+                  className="px-4 py-3.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  My orders
+                </Link>
+                <Link
+                  to="/support"
+                  className="px-4 py-3.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Support
+                </Link>
+                <Link
+                  to="/profile"
+                  className="px-4 py-3.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Profile
+                </Link>
+              </div>
+              <p className="mt-3 text-xs text-slate-500">Signed in as {user.email}</p>
+            </div>
           ) : (
-            <>
+            <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-4">
               <Link
                 to="/login"
-                className="rounded-lg bg-emerald-700 px-3 py-2 text-center text-sm font-medium text-white"
+                className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-center text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
                 onClick={() => setMobileOpen(false)}
               >
                 Sign in
               </Link>
               <Link
                 to="/register"
-                className="rounded-lg bg-emerald-50 px-3 py-2 text-center text-sm font-medium text-emerald-900"
+                className="rounded-lg bg-emerald-700 px-4 py-3 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800"
                 onClick={() => setMobileOpen(false)}
               >
                 Register
               </Link>
-            </>
+            </div>
           )}
         </div>
       </div>

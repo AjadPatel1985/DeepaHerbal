@@ -59,7 +59,7 @@ export function BuyNowSuccessPage() {
   }, [sessionId, refreshCart]);
 
   return (
-    <main className="mx-auto w-full max-w-lg flex-1 px-4 py-12 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full min-w-0 max-w-lg flex-1 px-4 py-12 sm:px-6 lg:px-8">
       <Seo
         title="Payment complete"
         description="Your DeepaHerbal order confirmation and payment summary."

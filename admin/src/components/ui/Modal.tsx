@@ -31,9 +31,23 @@ export function Modal({ isOpen, onClose, title, titleCenter, children, footer, h
 
   if (!isOpen) return null
 
+  const maxWidthClass =
+    size === 'sm'
+      ? 'max-w-sm'
+      : size === 'lg'
+        ? 'max-w-lg'
+        : size === 'xl'
+          ? 'max-w-xl'
+          : size === '2xl'
+            ? 'max-w-2xl'
+            : 'max-w-md'
+
   return createPortal(
     <div
-      className={cn('fixed inset-0 flex items-center justify-center p-4', zIndexClass ?? 'z-50')}
+      className={cn(
+        'fixed inset-0 z-50 flex min-h-0 items-center justify-center overflow-y-auto overflow-x-hidden p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-[max(0.75rem,env(safe-area-inset-top,0px))] sm:p-4',
+        zIndexClass ?? 'z-50',
+      )}
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
@@ -45,14 +59,8 @@ export function Modal({ isOpen, onClose, title, titleCenter, children, footer, h
       />
       <div
         className={cn(
-          'relative bg-white rounded-[22px] shadow-xl border border-border max-h-[90vh] flex flex-col',
-          {
-            sm: 'w-full max-w-sm',
-            md: 'w-full max-w-md',
-            lg: 'w-full max-w-lg',
-            xl: 'w-full max-w-xl',
-            '2xl': 'w-full max-w-2xl',
-          }[size ?? 'md']
+          'relative z-10 flex min-h-0 min-w-0 w-full flex-col overflow-hidden rounded-[22px] border border-border bg-white shadow-xl max-h-[min(90vh,100dvh)]',
+          maxWidthClass,
         )}
       >
         {title && (
@@ -74,7 +82,7 @@ export function Modal({ isOpen, onClose, title, titleCenter, children, footer, h
         )}
         <div className={cn('flex-1 overflow-y-auto px-4 py-4 sm:px-5 sm:py-4', bodyClassName)}>{children}</div>
         {footer && (
-          <div className={cn('flex justify-end gap-2 px-4 py-3 sm:px-5 sm:py-3', !hideFooterBorder && 'border-t border-border', footerClassName)}>
+          <div className={cn('flex flex-wrap justify-end gap-2 px-4 py-3 sm:px-5 sm:py-3', !hideFooterBorder && 'border-t border-border', footerClassName)}>
             {footer}
           </div>
         )}
