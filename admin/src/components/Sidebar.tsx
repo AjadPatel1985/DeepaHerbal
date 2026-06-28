@@ -8,7 +8,6 @@ const navItems = [
   { path: '/users', label: 'Users', icon: 'users' },
   { path: '/categories', label: 'Categories', icon: 'categories' },
   { path: '/products', label: 'Products', icon: 'products' },
-  { path: '/product-reviews', label: 'Product reviews', icon: 'products' },
   { path: '/blogs', label: 'Blogs', icon: 'blogs' },
   { path: '/hero-slides', label: 'Hero banners', icon: 'hero' },
   { path: '/orders', label: 'Orders', icon: 'orders' },
